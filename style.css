@@ -1,0 +1,50 @@
+body {
+  font-family: Arial, sans-serif;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px;
+  background: #f5f7fa;
+  color: #1c2430;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+button {
+  padding: 8px 12px;
+  border: 1px solid #8a94a6;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+button.active {
+  background: #1d4ed8;
+  color: white;
+}
+
+#run {
+  background: #15803d;
+  color: white;
+  font-size: 18px;
+  padding: 10px 28px;
+}
+
+#grid {
+  background: white;
+  border: 1px solid #8a94a6;
+  max-width: 100%;
+  height: auto;
+}
+
+#results {
+  background: white;
+  border: 1px solid #8a94a6;
+  padding: 12px;
+  font-size: 15px;
+  white-space: pre-wrap;
+}

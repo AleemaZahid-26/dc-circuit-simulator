@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DC Circuit Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>DC Circuit Simulator</h1>
+
+  <div class="toolbar">
+    <button data-tool="source" class="active">DC Source</button>
+    <button data-tool="resistor">Resistor</button>
+    <button data-tool="wire">Wire</button>
+    <button data-tool="ground">Ground</button>
+    <button data-tool="edit">Change Value</button>
+    <button id="clear">Clear All</button>
+  </div>
+
+  <label>Value:
+    <input id="value" type="number" min="0" step="any" value="12">
+    <span id="unit">V</span>
+  </label>
+
+  <p id="help"></p>
+
+  <svg id="grid" width="640" height="400"></svg>
+
+  <p><button id="run">Run</button></p>
+  <pre id="results">Draw a circuit, then press Run.</pre>
+
+  <script src="script.js"></script>
+</body>
+</html>
