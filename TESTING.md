@@ -1,75 +1,90 @@
-# DC Circuit Simulator - Testing Report
+# DC Circuit Simulator – Testing Record
 
-This file contains the results of ten test circuits.
-Each circuit was calculated by hand and compared with the simulator results.
+## Overview
+- Ten DC circuits were calculated by hand.
+- The same circuits were tested in the DC Circuit Simulator.
+- Goal: to check that the node voltages and branch currents are correct.
 
+## Test Results
 
-## Circuit 1
-Two 1k ohm resistors connected in series with a 12V source.
+### Circuit 1: Series (1 kΩ, 1 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 6 V, 0 V
+- Current: 6 mA
+- Simulator result: Same
+- Status: Passed
 
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
+### Circuit 2: Parallel (1 kΩ, 2 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 0 V
+- Branch currents: 12 mA, 6 mA
+- Total current: 18 mA
+- Simulator result: Same
+- Status: Passed
 
-## Circuit 2
-One 1k ohm resistor in parallel with a 2k ohm resistor, connected to a 12 volts source.
+### Circuit 3: Series (1 kΩ, 2 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 8 V, 0 V
+- Current: 4 mA
+- Simulator result: Same
+- Status: Passed
 
--Hand calculations: Verified 
--Simulator results: Matched hand calculations
--Status: Passed
+### Circuit 4: Parallel (1 kΩ, 1 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 0 V
+- Branch currents: 12 mA, 12 mA
+- Total current: 24 mA
+- Simulator result: Same
+- Status: Passed
 
-## Circuit 3
-One 1k ohm resistor in series with one 2k ohm resistor, connected to a 12V source.
+### Circuit 5: Parallel (1 kΩ, 1 kΩ)
+- Supply voltage: 10 V
+- Node voltages: 10 V, 0 V
+- Branch currents: 10 mA, 10 mA
+- Total current: 20 mA
+- Simulator result: Same
+- Status: Passed
 
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
+### Circuit 6: Parallel (1 kΩ, 2 kΩ, 3 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 0 V
+- Branch currents: 12 mA, 6 mA, 4 mA
+- Total current: 22 mA
+- Simulator result: Same
+- Status: Passed
 
-## Circuit 4
-Two 1k ohm resistors connected in parallel with a 12V source.
+### Circuit 7: Series (1 kΩ, 2 kΩ, 3 kΩ)
+- Supply voltage: 12 V
+- Node voltages: 12 V, 10 V, 6 V, 0 V
+- Current: 2 mA
+- Simulator result: Same
+- Status: Passed
 
--Hand calculations: Verified 
--Simulator results: Matched hand calculations
--Status: Passed
+### Circuit 8: Series and parallel
+- Supply voltage: 10 V
+- Resistors: 1 kΩ in series with two 1 kΩ in parallel
+- Node voltages: 10 V, 3.33 V, 0 V
+- Total current: 6.67 mA
+- Parallel branch currents: 3.33 mA each
+- Simulator result: Same
+- Status: Passed
 
-## Circuit 5
-Two 1k ohm resistors connected in parallel with a 10V source.
+### Circuit 9: Series and parallel
+- Supply voltage: 12 V
+- Resistors: 2 kΩ in series with two 2 kΩ in parallel
+- Node voltages: 12 V, 4 V, 0 V
+- Total current: 4 mA
+- Parallel branch currents: 2 mA each
+- Simulator result: Same
+- Status: Passed
 
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
+### Circuit 10: Series (5 kΩ, 4 kΩ)
+- Supply voltage: 3 V
+- Node voltages: 3 V, 1.33 V, 0 V
+- Current: 0.33 mA
+- Simulator result: Same
+- Status: Passed
 
-## Circuit 6 
-Three resistors of 1k ohm,2k ohm and 3k ohm connected in parallel with a 12V source.
-
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
-
-## Circuit 7
-Three resistors 1k ohm,2k ohm and 3k ohm in series with a 12V source.
-
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
-
-## Circuit 8
-One 1k ohm resistor in series with two 1k ohm resistors in parallel using a 10V source.
-
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
-
-## Circuit 9
-One 2k ohm resistor in series with two 2k ohm resistors in parallel , using a 12 volts source.
-
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
-
-## Circuit 10
-A k ohm resistor in series with a 4k ohm resistor ,using a 3V source
-
--Hand calculations: Verified
--Simulator results: Matched hand calculations
--Status: Passed
+## Conclusion
+- All ten circuits passed.
+- The simulator results matched the hand calculations.
