@@ -9,11 +9,12 @@ let tool = 'source';
 let firstPoint = null;        // first dot clicked
 
 const help = {
-  source: 'Click the + end first, then the - end (next to each other).',
-  resistor: 'Click two dots next to each other.',
-  wire: 'Click two dots next to each other.',
+  source: 'Click the + end first, then the - end (any two dots in the same row or column).',
+  resistor: 'Click two dots in the same row or column. They can be far apart.',
+  wire: 'Click two dots in the same row or column. They can be far apart.',
   ground: 'Click one dot. Ground means 0 V.',
-  edit: 'Type the new value, then click the middle of a source or resistor.'
+  edit: 'Type the new value, then click the middle of a source or resistor.',
+  delete: 'Click a part (source, resistor, wire or ground) to delete it.'
 };
 
 // ===== 2. Editor: drawing and clicking =====
@@ -35,6 +36,12 @@ function label(part) {
   return part.name + ' = ' + part.value + ' Ω';
 }
 
+// Make a shape clickable, so the Delete tool can remove its part
+function deleteOnClick(shape, part) {
+  shape.style.cursor = tool === 'delete' ? 'pointer' : 'default';
+  shape.addEventListener('click', () => deletePart(part));
+}
+
 function draw() {
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 640 400');
@@ -44,10 +51,16 @@ function draw() {
     if (part.type === 'ground') {
       add('path', { d: `M${p.x} ${p.y}v18 M${p.x - 14} ${p.y + 18}h28 M${p.x - 9} ${p.y + 24}h18 M${p.x - 4} ${p.y + 30}h8`,
                     stroke: 'black', 'stroke-width': 2 });
+      // invisible click area under the ground symbol
+      const groundHit = add('rect', { x: p.x - 16, y: p.y + 14, width: 32, height: 24, fill: 'transparent' });
+      deleteOnClick(groundHit, part);
       continue;
     }
     const q = position(part.b);
     add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'black', 'stroke-width': 3 });
+    // invisible thick line on top, so the part is easy to click
+    const lineHit = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'transparent', 'stroke-width': 16 });
+    deleteOnClick(lineHit, part);
     if (part.type === 'wire') continue;
 
     const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
@@ -55,7 +68,7 @@ function draw() {
       ? add('circle', { cx: mx, cy: my, r: 18, fill: '#fde68a', stroke: 'black' })
       : add('rect', { x: mx - 18, y: my - 11, width: 36, height: 22, fill: '#bfdbfe', stroke: 'black' });
     box.style.cursor = 'pointer';
-    box.addEventListener('click', () => changeValue(part));
+    box.addEventListener('click', () => { changeValue(part); deletePart(part); });
     add('text', { x: mx, y: my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
     if (part.type === 'source') {
       add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
@@ -70,6 +83,8 @@ function draw() {
                       fill: key === firstPoint ? 'orange' : '#475569' });
       const hit = add('circle', { cx: p.x, cy: p.y, r: 14, fill: 'transparent' });
       hit.style.cursor = 'pointer';
+      // when editing or deleting, let clicks pass through to the part underneath
+      if (tool === 'edit' || tool === 'delete') hit.style.pointerEvents = 'none';
       hit.addEventListener('click', () => clickDot(key));
     }
   }
@@ -78,11 +93,11 @@ function draw() {
 function nextName(letter) {
   let n = 1;
   while (parts.some(p => p.name === letter + n)) n++;
-  return letter + n;
+return(letter==='V' && n===1) ? 'Vs' : letter+n;
 }
 
 function clickDot(key) {
-  if (tool === 'edit') return;
+  if (tool === 'edit' || tool === 'delete') return;
   if (tool === 'ground') {
     parts = parts.filter(p => p.type !== 'ground');   // only one ground
     parts.push({ type: 'ground', a: key });
@@ -93,7 +108,9 @@ function clickDot(key) {
 
   const [c1, r1] = firstPoint.split(',').map(Number);
   const [c2, r2] = key.split(',').map(Number);
-  if (Math.abs(c1 - c2) + Math.abs(r1 - r2) !== 1) {
+  const sameDot = c1 === c2 && r1 === r2;
+  const straight = c1 === c2 || r1 === r2;     // same column or same row
+  if (sameDot || !straight) {
     firstPoint = null;
     draw();
     return;
@@ -119,6 +136,12 @@ function changeValue(part) {
   const value = Number(valueBox.value);
   if (!(value > 0)) { alert('Enter a value bigger than 0.'); return; }
   part.value = value;
+  changed();
+}
+
+function deletePart(part) {
+  if (tool !== 'delete') return;
+  parts = parts.filter(p => p !== part);
   changed();
 }
 
