@@ -1,10 +1,35 @@
+/* ===== Colours: light mode is the default, dark mode replaces them ===== */
+:root {
+  --bg: #f5f7fa;
+  --text: #1c2430;
+  --panel: #ffffff;
+  --border: #8a94a6;
+  --button-bg: #ffffff;
+  --button-text: #1c2430;
+  --dot: #475569;
+  --active: #1d4ed8;
+  --run: #15803d;
+}
+
+:root[data-theme="dark"] {
+  --bg: #12161c;
+  --text: #e6e9ef;
+  --panel: #1b222c;
+  --border: #4b5565;
+  --button-bg: #232b37;
+  --button-text: #e6e9ef;
+  --dot: #9aa5b8;
+  --active: #3b82f6;
+  --run: #15803d;
+}
+
 body {
   font-family: Arial, sans-serif;
   max-width: 680px;
   margin: 0 auto;
   padding: 16px;
-  background: #f5f7fa;
-  color: #1c2430;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .toolbar {
@@ -16,34 +41,55 @@ body {
 
 button {
   padding: 8px 12px;
-  border: 1px solid #8a94a6;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: white;
+  background: var(--button-bg);
+  color: var(--button-text);
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 button.active {
-  background: #1d4ed8;
+  background: var(--active);
   color: white;
 }
 
 #run {
-  background: #15803d;
+  background: var(--run);
   color: white;
   font-size: 18px;
   padding: 10px 28px;
 }
 
+input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+
 #grid {
-  background: white;
-  border: 1px solid #8a94a6;
+  background: var(--panel);
+  color: var(--text);          /* wires and labels use this colour */
+  border: 1px solid var(--border);
   max-width: 100%;
   height: auto;
 }
 
+/* labels in the drawing follow the theme (the red + keeps its own colour) */
+#grid text:not([fill]) {
+  fill: currentColor;
+}
+
 #results {
-  background: white;
-  border: 1px solid #8a94a6;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
   padding: 12px;
   font-size: 15px;
   white-space: pre-wrap;
