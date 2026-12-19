@@ -88,3 +88,34 @@
 ## Conclusion
 - All ten circuits passed.
 - The simulator results matched the hand calculations.
+
+
+## Circuit 11: Three resistors in series (19 December 2026)
+- Circuit: 12 V source, R1 = R2 = R3 = 1 kΩ in series, ground at the negative end of the source.
+- Hand calculation: Total R = 1 kΩ + 1 kΩ + 1 kΩ = 3 kΩ. I = 12 V / 3 kΩ = 4 mA. Each resistor drops 4 mA × 1 kΩ = 4 V, so the nodes are 12 V, 8 V, 4 V and 0 V.
+- Simulator result: Node 1 = 12.000 V, Node 2 = 8.000 V, Node 3 = 4.000 V. R1, R2, R3 and Vs are all 4.000 mA.
+- Match: Yes
+
+## Circuit 12: Series-parallel (19 December 2026)
+- Circuit: 12 V source, R1 = 1 kΩ in series with R2 and R3 (1 kΩ each) in parallel, ground at the negative end of the source.
+- Hand calculation: R2 || R3 = 1 kΩ / 2 = 500 Ω. Total R = 1 kΩ + 500 Ω = 1.5 kΩ. I = 12 V / 1.5 kΩ = 8 mA. Voltage across the pair = 8 mA × 500 Ω = 4 V. Each parallel branch carries 4 mA.
+- Simulator result: Node 1 = 12.000 V, Node 2 = 4.000 V. R1 = 8.000 mA, R2 = 4.000 mA, R3 = 4.000 mA, Vs = 8.000 mA.
+- Match: Yes
+
+## Circuit 13: Two sources (19 December 2026)
+- Circuit: Vs = 10 V and V2 = 15 V, R1 = R2 = R3 = 1 kΩ. R1 joins Vs to point A, R2 joins V2 to point A, R3 joins A to ground. Both sources have their negative ends on ground.
+- Hand calculation: The currents into A equal the current out: (10 - A)/1000 + (15 - A)/1000 = A/1000. So 25 - 2A = A and A = 25/3 = 8.333 V. R1 = (10 - 8.333)/1 kΩ = 1.667 mA. R2 = (15 - 8.333)/1 kΩ = 6.667 mA. R3 = 8.333 V / 1 kΩ = 8.333 mA (1.667 + 6.667 = 8.333).
+- Simulator result: Node 3 (A) = 8.333 V. R1 = 1.667 mA, R2 = 6.667 mA, R3 = 8.333 mA, Vs = 1.667 mA, V2 = 6.667 mA.
+- Match: Yes
+
+## Circuit 14: Bridge circuit (19 December 2026)
+- Circuit: 12 V source. Left side: R1 = 1 kΩ on top and R2 = 2 kΩ at the bottom, meeting at point A. Right side: R3 = 2 kΩ on top and R4 = 1 kΩ at the bottom, meeting at point B. R5 = 1 kΩ joins A to B. Ground at the negative end of the source.
+- Hand calculation (resistances in kΩ, currents in mA): At A: (12 - A)/1 + (B - A)/1 = A/2, so 12 + B = 2.5A. At B: (12 - B)/2 + (A - B)/1 = B/1, so 6 + A = 2.5B. Substituting B = 2.5A - 12 gives 6 + A = 6.25A - 30, so 5.25A = 36 and A = 6.857 V. Then B = 2.5 × 6.857 - 12 = 5.143 V. R1 = 5.143 mA, R2 = 3.429 mA, R3 = 3.429 mA, R4 = 5.143 mA, R5 = (6.857 - 5.143)/1 = 1.714 mA. Total from the source = 5.143 + 3.429 = 8.571 mA.
+- Simulator result: Node 2 = 6.857 V, Node 3 = 5.143 V. R1 = 5.143 mA, R2 = 3.429 mA, R3 = 3.429 mA, R4 = 5.143 mA, R5 = 1.714 mA, Vs = 8.571 mA.
+- Match: Yes
+
+## Circuit 15: Ground moved to a different node (19 December 2026)
+- Circuit: 12 V source with two 1 kΩ resistors in series. The ground is placed at the point between the two resistors.
+- Hand calculation: I = 12 V / 2 kΩ = 6 mA. Each resistor drops 6 V. With the ground between them, the positive end of the source is at +6 V and the negative end is at -6 V. The currents do not change when the ground moves.
+- Simulator result: Node 1 = 6.000 V, Node 2 = -6.000 V. R1 = 6.000 mA, R2 = 6.000 mA, Vs = 6.000 mA.
+- Match: Yes
