@@ -12,7 +12,7 @@ const help = {
   source: 'Click the + end first, then the - end (any two dots in the same row or column).',
   resistor: 'Click two dots in the same row or column. They can be far apart.',
   wire: 'Click two dots in the same row or column. They can be far apart.',
-  ground: 'Click one dot. Ground means 0 V.',
+  ground: 'Click one dot on a wire, or where a part ends. Ground means 0 V.',
   edit: 'Type the new value, then click the middle of a source or resistor.',
   delete: 'Click a part (source, resistor, wire or ground) to delete it.'
 };
@@ -91,9 +91,11 @@ function draw() {
 }
 
 function nextName(letter) {
-  let n = 1;
+  // the first source is called Vs, the next ones V2, V3, ...
+  if (letter === 'V' && !parts.some(p => p.name === 'Vs')) return 'Vs';
+  let n = letter === 'V' ? 2 : 1;
   while (parts.some(p => p.name === letter + n)) n++;
-return(letter==='V' && n===1) ? 'Vs' : letter+n;
+  return letter + n;
 }
 
 function clickDot(key) {
@@ -164,6 +166,18 @@ function chooseTool(name) {
 }
 
 // ===== 3. Find nodes: dots joined by wires are one node =====
+// All the dots from one end of a straight line to the other, ends included
+function dotsBetween(a, b) {
+  const [c1, r1] = a.split(',').map(Number);
+  const [c2, r2] = b.split(',').map(Number);
+  const steps = Math.max(Math.abs(c2 - c1), Math.abs(r2 - r1));
+  const keys = [];
+  for (let i = 0; i <= steps; i++) {
+    keys.push((c1 + Math.sign(c2 - c1) * i) + ',' + (r1 + Math.sign(r2 - r1) * i));
+  }
+  return keys;
+}
+
 function findNodes(list) {
   const parent = {};
   function find(k) {
@@ -174,7 +188,12 @@ function findNodes(list) {
   for (const p of list) {
     find(p.a);
     if (p.b) find(p.b);
-    if (p.type === 'wire') parent[find(p.a)] = find(p.b);
+    if (p.type === 'wire') {
+      // every dot lying on the wire belongs to the wire's node,
+      // so a ground or a part can touch the wire at any of its dots
+      const root = find(p.a);
+      for (const key of dotsBetween(p.a, p.b)) parent[find(key)] = root;
+    }
   }
   return find;
 }
@@ -218,6 +237,12 @@ function solveCircuit(list) {
   if (resistors.length === 0) throw new Error('Add a resistor.');
 
   const groundNode = find(ground.a);
+  const groundTouchesPart = sources.concat(resistors).some(p =>
+    find(p.a) === groundNode || find(p.b) === groundNode);
+  if (!groundTouchesPart) {
+    throw new Error('The ground is not connected to the circuit. ' +
+      'Put it on a wire, or on a dot where a part ends.');
+  }
   const index = new Map();        // node -> row number (ground is left out)
   for (const p of sources.concat(resistors)) {
     for (const end of [p.a, p.b]) {
