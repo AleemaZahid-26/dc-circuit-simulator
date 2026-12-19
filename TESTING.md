@@ -89,6 +89,8 @@
 - All ten circuits passed.
 - The simulator results matched the hand calculations.
 
+# Solver tests : More circuits (19 December 2026)
+Circuits from my teacher checklist, each checked against a hand calculation. 
 
 ## Circuit 11: Three resistors in series (19 December 2026)
 - Circuit: 12 V source, R1 = R2 = R3 = 1 kΩ in series, ground at the negative end of the source.
@@ -118,4 +120,31 @@
 - Circuit: 12 V source with two 1 kΩ resistors in series. The ground is placed at the point between the two resistors.
 - Hand calculation: I = 12 V / 2 kΩ = 6 mA. Each resistor drops 6 V. With the ground between them, the positive end of the source is at +6 V and the negative end is at -6 V. The currents do not change when the ground moves.
 - Simulator result: Node 1 = 6.000 V, Node 2 = -6.000 V. R1 = 6.000 mA, R2 = 6.000 mA, Vs = 6.000 mA.
+- Match: Yes
+- ## Circuit 16: Edit a value (19 December 2026)
+- Circuit: 12 V source, R1 = 1 kΩ and R2 = 1 kΩ in series. Then R1 changed to 2 kΩ with the Change Value tool.
+- Hand calculation: Before: I = 12 V / 2 kΩ = 6 mA. After: I = 12 V / (2 kΩ + 1 kΩ) = 4 mA.
+- Simulator result: 6.000 mA before the change, 4.000 mA after it.
+- Match: Yes
+
+# Error handling tests (19 December 2026)
+
+Tests that check the simulator shows a clear message, with no NaN or crash, when the circuit is wrong.
+
+## Error 1: No ground
+- Circuit: A complete loop of a source and resistors, but no ground placed.
+- Expected: A clear message and no NaN or crash.
+- Simulator result: "Add a ground."
+- Match: Yes
+
+## Error 2: Unconnected resistor end
+- Circuit: The 6 mA circuit with R2 deleted, so R1 has one end connected to nothing.
+- Expected: A clear message that names the part. Before my fix the simulator wrongly showed 0 mA and no error.
+- Simulator result: "R1 has an end that is not connected to anything. Connect both ends of every part."
+- Match: Yes (after the fix)
+
+## Error 3: Shorted source
+- Circuit: A source whose two ends are joined by wires.
+- Expected: A clear message and no crash.
+- Simulator result: "Vs is shorted: its two ends are joined by a wire. Put a resistor between them."
 - Match: Yes
