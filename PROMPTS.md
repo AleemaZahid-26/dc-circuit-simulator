@@ -42,30 +42,40 @@ Result: Worked. I got a list of the prompts used.
 
 ## 19 December 2026 (final week)
 
-10. Deleting One Part
-Issue: Teacher feedback (Issue #1): "Add a way to delete one part. Now the only choice is Clear All."
-Prompt: Please add a way to delete one part, because the only choice is Clear All.
-Result: Worked. A Delete Part button now deletes a source, resistor, wire or ground. I tested each part type myself.
+10. Deleting a Single Part
+Issue: My teacher's Week 1 review (Issue #1) stated that the only way to remove anything from the drawing was the "Clear All" button, and asked for a way to delete one part.
+Prompt: My teacher has pointed out that the simulator currently offers only "Clear All" and no way to remove a single component. Please add a tool that allows me to delete one individual part (a source, a resistor, a wire or the ground) without affecting the rest of the circuit.
+Result: Worked. The AI added a "Delete Part" button. When it is selected, clicking a part removes only that part. I replaced my files and tested the button on each type of part, and it worked as expected.
 
 11. Longer Parts
-Issue: Teacher feedback (Issue #1): "A resistor can only join two dots next to each other. Longer parts would make drawing easier."
-Prompt: Please let parts join dots that are not next to each other.
-Result: Worked. Parts can join any two dots in the same row or column, and a long-part circuit gave 6 mA. The page was blank at first because I had named my file script (2).js instead of script.js. That was my mistake, not the code, and renaming the file fixed it.
+Issue: My teacher's Week 1 review (Issue #1) stated: "A resistor can only join two dots next to each other. Longer parts would make drawing easier."
+Prompt: Currently, a resistor, a source or a wire can only connect two dots that are directly next to each other. Please change the editor so that a part can connect any two dots in the same row or column, even when they are far apart, to make drawing circuits easier.
+Result: Worked. Parts can now join any two dots in the same row or column, and a circuit built from long parts gave the correct 6 mA. The page was blank at first because I had saved my file as script (2).js instead of script.js. That was my own mistake and not an error in the code, and renaming the file fixed it.
 
 12. Ground on a Wire
-Issue: Found while testing: the simulator said "Cannot solve" when I put the ground on a middle dot of a wire.
-Prompt: Fix this so that no matter on which place I put the ground on a node, it still shows the correct values.
-Result: Worked. The AI explained that a part connects only at its end dots, then changed the code so every dot on a wire counts as part of the wire. I put the ground on several dots and got 12 V, 6 V and 6 mA each time.
+Issue: Found during my own testing: the simulator displayed "Cannot solve" when I placed the ground on a middle dot of a wire instead of at its end.
+Prompt: When I place the ground on a middle point of a wire, the simulator shows an error. Please fix this so that, no matter on which point of a node I place the ground, the simulator still shows the correct values.
+Result: Worked. The AI explained that a part connects only at its end dots, so a ground on a middle dot was not joined to anything. It then changed the code so that every dot lying on a wire is treated as part of that wire. I placed the ground on several different dots and obtained 12 V, 6 V and 6 mA every time.
 
 13. Checking the Checklist Circuits
-Issue: Teacher checklist for Part 1 (series-parallel, two sources, bridge), and his request to add a two-source circuit to TESTING.md.
-Prompt: I drew the three checklist circuits and compared the results with the expected values.
-Result: Worked after one fix. While testing two sources, the AI found that both were named Vs, and renamed the second one V2. My first series-parallel drawing was three resistors in series (4 mA), which was my own drawing mistake. After I redrew it, I got 8 mA, 4 mA and 4 mA. The two-source circuit gave A = 8.333 V and the bridge gave 6.857 V and 5.143 V. I did every hand calculation myself and recorded them in TESTING.md (circuits 11 to 16).
+Issue: My teacher's Part 1 checklist asked me to build and verify a series-parallel circuit, a two-source circuit and a bridge circuit, and his review asked me to add a circuit with two sources to TESTING.md.
+Prompt: I have drawn the three circuits from my teacher's Part 1 checklist (series-parallel, two sources and bridge). Please help me confirm that the simulator's results match the expected values, and tell me if any of them reveal a problem.
+Result: Worked after one fix. While testing two sources, the AI found that both sources were given the same name, Vs, and renamed the second one V2. My first series-parallel drawing contained three resistors in series (4 mA), which was my own drawing mistake. After I redrew it, I obtained 8 mA, 4 mA and 4 mA. The two-source circuit gave A = 8.333 V and the bridge circuit gave 6.857 V and 5.143 V. I carried out every hand calculation myself and recorded them in TESTING.md (circuits 11 to 16).
 
 14. Missing Error Message
-Issue: Teacher checklist: "Clear errors (no NaN or crash) for no ground, an unconnected resistor end, a shorted source." Found while testing: after I deleted R2 the simulator showed 0 mA and no error.
-Prompt: After I deleted R2 it doesn't show any error.
-Result: Worked after the fix. This was a real bug. The AI added clear messages for a loose resistor end, a shorted source, and a part not joined to the ground. I tested all three and recorded them in TESTING.md as error tests 1 to 3.
+Issue: My teacher's checklist required clear error messages (no NaN and no crash) for a missing ground, an unconnected resistor end and a shorted source. During my own testing, the simulator displayed 0 mA and no error after I deleted R2.
+Prompt: After I deleted resistor R2, the simulator does not show any error, even though R1 now has one end that is connected to nothing. Please make the simulator display a clear error message in this situation.
+Result: Worked after the fix. This was a real defect. The AI added clear messages for an unconnected part end, for a shorted source, and for a part that is not joined to the ground. I tested all three cases and recorded them in TESTING.md as error tests 1 to 3.
+
+15. Light and Dark Mode
+Issue: My teacher asked for light and dark modes for the convenience of the users.
+Prompt: Please add a light mode and a dark mode to my simulator, with a button to switch between them. The choice should be remembered, and every existing feature must continue to work in both modes.
+Result: Worked. A new button switches between light and dark mode and remembers my choice after the page is reloaded. The wires, labels and dots of the circuit remain clearly visible in both modes. I tested drawing and running a circuit in each mode.
+
+16. Undo
+Issue: My teacher's Week 1 review (Issue #1) suggested, under "Next week, try", that I add rotate and undo.
+Prompt: Please add an Undo button, and the Ctrl+Z shortcut, so that I can take back my last action without clearing the whole circuit.
+Result: Worked. The Undo button and Ctrl+Z take back placing a part, deleting a part, changing a value, placing the ground and Clear All, and can be repeated many times. While testing, the AI found that clicking the centre of a part sitting on a dot did nothing, and fixed it. I tested undo in the browser myself.
 
 Feedback handled without a prompt:
-- Teacher feedback: "There is no commit between 3 and 9 December." I cannot change the past, so I made a commit this week (19 December).
+- Teacher feedback: "There is no commit between 3 and 9 December." I cannot change the past, so I committed my work during the final week (19 December).
