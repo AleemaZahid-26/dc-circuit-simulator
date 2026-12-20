@@ -79,3 +79,13 @@ Result: Worked. The Undo button and Ctrl+Z take back placing a part, deleting a 
 
 Feedback handled without a prompt:
 - Teacher feedback: "There is no commit between 3 and 9 December." I cannot change the past, so I committed my work during the final week (19 December).
+
+
+## 20 December 2026
+17. Switch 
+
+Issue: The project brief requires a switch that the user can open and close while the circuit is running. The simulator did not have one yet.
+
+Prompt: "After building the simulator and testing ten circuits against hand calculations, what is the next step in completing the project?" Claude proposed adding a switch first. I then approved that step: "Ok."
+
+Result: A Switch tool was added to the toolbar. Clicking the switch on the grid opens or closes it. The solver treats a closed switch as a plain connection and an open switch as no connection, so no current flows through it. A "SWITCHES" section in the results shows the state of each switch. Undo, Delete Part and the light and dark modes all work with the switch. The new error messages mention an open switch when it may be cutting the circuit.
