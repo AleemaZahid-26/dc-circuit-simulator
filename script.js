@@ -9,12 +9,13 @@ let tool = 'source';
 let firstPoint = null;        // first dot clicked
 
 const help = {
-  source: 'Click the + end first, then the - end (any two dots in the same row or column).',
-  resistor: 'Click two dots in the same row or column. They can be far apart.',
-  wire: 'Click two dots in the same row or column. They can be far apart.',
+  source: 'Click the + end first, then the - end. Any two dots work, even diagonal ones.',
+  resistor: 'Click any two dots, even diagonal ones. They can be far apart.',
+  isource: 'Value is in mA. Click the tail first, then the arrow end: the current comes out of the arrow end.',
+  wire: 'Click any two dots, even diagonal ones. They can be far apart.',
   switch: 'Click two dots to place a switch. Then click the switch to open or close it.',
   ground: 'Click one dot on a wire, or where a part ends. Ground means 0 V.',
-  edit: 'Type the new value, then click the middle of a source or resistor.',
+  edit: 'Type the new value (V for a source, Ω for a resistor, mA for a current source), then click the middle of the part.',
   delete: 'Click a part (source, resistor, switch, wire or ground) to delete it.'
 };
 
@@ -35,6 +36,7 @@ function add(tag, attrs, text) {
 function label(part) {
   if (part.type === 'source') return part.name + ' = ' + part.value + ' V';
   if (part.type === 'switch') return part.name + (part.closed ? ' (closed)' : ' (open)');
+  if (part.type === 'isource') return part.name + ' = ' + Number((part.value * 1000).toFixed(6)) + ' mA';
   return part.name + ' = ' + part.value + ' Ω';
 }
 
@@ -90,12 +92,31 @@ function draw() {
     if (part.type === 'wire') continue;
 
     const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-    const box = part.type === 'source'
-      ? add('circle', { cx: mx, cy: my, r: 18, fill: '#fde68a', stroke: '#1c2430' })
-      : add('rect', { x: mx - 18, y: my - 11, width: 36, height: 22, fill: '#bfdbfe', stroke: '#1c2430' });
+    let box;
+    if (part.type === 'source') {
+      box = add('circle', { cx: mx, cy: my, r: 18, fill: '#fde68a', stroke: '#1c2430' });
+    } else if (part.type === 'isource') {
+      box = add('circle', { cx: mx, cy: my, r: 18, fill: '#bbf7d0', stroke: '#1c2430' });
+      // an arrow inside shows the way the current is pushed: from the first dot towards the second
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      const ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+      const tip = { x: mx + 11 * ux, y: my + 11 * uy };
+      add('line', { x1: mx - 11 * ux, y1: my - 11 * uy, x2: tip.x, y2: tip.y, stroke: '#1c2430', 'stroke-width': 2 }).style.pointerEvents = 'none';
+      add('polygon', { points: `${tip.x},${tip.y} ${tip.x - 7 * ux + 4 * uy},${tip.y - 7 * uy - 4 * ux} ${tip.x - 7 * ux - 4 * uy},${tip.y - 7 * uy + 4 * ux}`,
+                       fill: '#1c2430' }).style.pointerEvents = 'none';
+    } else {
+      box = add('rect', { x: mx - 18, y: my - 11, width: 36, height: 22, fill: '#bfdbfe', stroke: '#1c2430' });
+    }
     box.style.cursor = 'pointer';
     box.addEventListener('click', () => { changeValue(part); deletePart(part); });
     add('text', { x: mx, y: my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
+    const live = liveResult && liveResult.info.get(part);
+    if (live) {      // live numbers: current through the part and voltage across it
+      const nearEdge = mx < 90;      // a part at the left edge: write the numbers to its right, not off the screen
+      add('text', { x: nearEdge ? mx + 24 : mx, y: my + 36, 'text-anchor': nearEdge ? 'start' : 'middle',
+                    'font-size': 12, 'font-weight': 'bold' },
+          (Math.abs(live.current) * 1000).toFixed(2) + ' mA, ' + Math.abs(live.voltage).toFixed(2) + ' V');
+    }
     if (part.type === 'source') {
       add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
     }
@@ -129,6 +150,44 @@ function draw() {
     flip.style.cursor = 'pointer';
     flip.addEventListener('click', () => clickSwitch(part));
   }
+  buildFlow();
+}
+
+// ----- Animation: moving dots show which way the current flows, and how big it is -----
+const GAP = 16;                  // distance between moving dots, in pixels
+let flowItems = [];              // each moving dot: {circle, path, k, count, len}
+
+function buildFlow() {
+  flowItems = [];
+  if (!liveResult || !animationOn) return;       // numbers still show when the animation is off
+  for (const path of liveResult.paths) {
+    const p = position(path.from), q = position(path.to);
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    const count = Math.max(1, Math.round(len / GAP));
+    const mA = path.current * 1000;
+    const radius = 3 + Math.min(2, mA / 6);                  // bigger current: bigger dots
+    const speed = Math.min(150, 30 + 14 * mA);               // bigger current: faster dots
+    for (let k = 0; k < count; k++) {
+      const circle = add('circle', { r: radius, fill: '#f97316' });
+      circle.style.pointerEvents = 'none';
+      flowItems.push({ circle, p, q, len, k, count, speed, hide: path.hide });
+    }
+  }
+}
+
+function animate(now) {
+  const t = now / 1000;
+  for (const item of flowItems) {
+    const f = (item.k / item.count + (t * item.speed) / item.len) % 1;
+    const x = item.p.x + (item.q.x - item.p.x) * f;
+    const y = item.p.y + (item.q.y - item.p.y) * f;
+    item.circle.setAttribute('cx', x);
+    item.circle.setAttribute('cy', y);
+    // dots pass behind the box of a source or resistor instead of over its label
+    const h = item.hide;
+    item.circle.setAttribute('visibility', h && Math.hypot(x - h.x, y - h.y) < 22 ? 'hidden' : 'visible');
+  }
+  requestAnimationFrame(animate);
 }
 
 function nextName(letter) {
@@ -171,8 +230,7 @@ function clickDot(key) {
   const [c1, r1] = firstPoint.split(',').map(Number);
   const [c2, r2] = key.split(',').map(Number);
   const sameDot = c1 === c2 && r1 === r2;
-  const straight = c1 === c2 || r1 === r2;     // same column or same row
-  if (sameDot || !straight) {
+  if (sameDot) {
     firstPoint = null;
     draw();
     return;
@@ -189,6 +247,7 @@ function clickDot(key) {
   const part = { type: tool, a: a, b: b };
   if (tool === 'source') { part.name = nextName('V'); part.value = value; }
   if (tool === 'resistor') { part.name = nextName('R'); part.value = value; }
+  if (tool === 'isource') { part.name = nextName('I'); part.value = value / 1000; }   // typed in mA, stored in A
   if (tool === 'switch') { part.name = nextName('S'); part.closed = true; }   // starts closed
   parts.push(part);
   firstPoint = null;
@@ -200,7 +259,7 @@ function changeValue(part) {
   const value = Number(valueBox.value);
   if (!(value > 0)) { alert('Enter a value bigger than 0.'); return; }
   remember();
-  part.value = value;
+  part.value = part.type === 'isource' ? value / 1000 : value;   // a current source is typed in mA
   changed();
 }
 
@@ -220,9 +279,33 @@ function deletePart(part) {
   changed();
 }
 
-function changed() {
-  document.getElementById('results').textContent = 'Press Run to solve.';
+// While the simulator is running ("live"), every change is solved again at once
+let live = false;
+let liveResult = null;
+
+function refresh() {
+  const output = document.getElementById('results');
+  liveResult = null;
+  if (!live) {
+    output.textContent = 'Press Run to solve.';
+  } else {
+    try {
+      const result = solveCircuit(parts);
+      output.textContent = resultText(result);
+      liveResult = result;
+    } catch (error) {
+      output.textContent = error.message;
+    }
+  }
   draw();
+}
+
+function changed() { refresh(); }
+
+function setLive(on) {
+  live = on;
+  document.getElementById('stop').disabled = !on;
+  refresh();
 }
 
 function chooseTool(name) {
@@ -232,21 +315,25 @@ function chooseTool(name) {
     b.classList.toggle('active', b.dataset.tool === name));
   if (name === 'source') valueBox.value = 12;
   if (name === 'resistor') valueBox.value = 1000;
+  if (name === 'isource') valueBox.value = 2;
   document.getElementById('unit').textContent =
-    name === 'source' ? 'V' : name === 'resistor' ? 'Ω' : '';
+    name === 'source' ? 'V' : name === 'resistor' ? 'Ω' : name === 'isource' ? 'mA' : '';
   document.getElementById('help').textContent = help[name];
   draw();
 }
 
 // ===== 3. Find nodes: dots joined by wires are one node =====
-// All the dots from one end of a straight line to the other, ends included
+// All the dots that lie on the straight line from one end to the other, ends included.
+// A line between two dots can pass exactly through other dots (for example along a row or a diagonal).
 function dotsBetween(a, b) {
   const [c1, r1] = a.split(',').map(Number);
   const [c2, r2] = b.split(',').map(Number);
-  const steps = Math.max(Math.abs(c2 - c1), Math.abs(r2 - r1));
+  const gcd = (x, y) => y === 0 ? x : gcd(y, x % y);
+  const steps = gcd(Math.abs(c2 - c1), Math.abs(r2 - r1));   // number of equal pieces
+  if (steps === 0) return [a];                                // both ends are the same dot
   const keys = [];
   for (let i = 0; i <= steps; i++) {
-    keys.push((c1 + Math.sign(c2 - c1) * i) + ',' + (r1 + Math.sign(r2 - r1) * i));
+    keys.push((c1 + (c2 - c1) / steps * i) + ',' + (r1 + (r2 - r1) / steps * i));
   }
   return keys;
 }
@@ -309,21 +396,22 @@ function solveCircuit(list) {
   const ground = list.find(p => p.type === 'ground');
   const sources = list.filter(p => p.type === 'source');
   const resistors = list.filter(p => p.type === 'resistor');
+  const currentSources = list.filter(p => p.type === 'isource');
   const switches = list.filter(p => p.type === 'switch');
   const openSwitches = switches.filter(s => !s.closed);
   if (!ground) throw new Error('Add a ground.');
-  if (sources.length === 0) throw new Error('Add a DC source.');
+  if (sources.length + currentSources.length === 0) throw new Error('Add a DC source or a current source.');
   if (resistors.length === 0) throw new Error('Add a resistor.');
 
   const groundNode = find(ground.a);
-  const groundTouchesPart = sources.concat(resistors).some(p =>
+  const groundTouchesPart = sources.concat(resistors, currentSources).some(p =>
     find(p.a) === groundNode || find(p.b) === groundNode);
   if (!groundTouchesPart) {
     throw new Error('The ground is not connected to the circuit. ' +
       'Put it on a wire, or on a dot where a part ends.');
   }
   // ----- Check the circuit and give a clear message for each mistake -----
-  const allParts = sources.concat(resistors);       // parts that let current through
+  const allParts = sources.concat(resistors, currentSources);   // parts that carry current
   const everyPart = allParts.concat(openSwitches);  // an open switch still has two ends
 
   // 1. A source with both ends joined by wires is a short circuit
@@ -355,6 +443,7 @@ function solveCircuit(list) {
   while (grew) {
     grew = false;
     for (const p of allParts) {
+      if (p.type === 'isource') continue;        // a current source does not tie the two sides' voltages together
       const na = find(p.a), nb = find(p.b);
       if (reached.has(na) !== reached.has(nb)) {
         reached.add(na); reached.add(nb); grew = true;
@@ -370,7 +459,7 @@ function solveCircuit(list) {
   }
 
   const index = new Map();        // node -> row number (ground is left out)
-  for (const p of sources.concat(resistors)) {
+  for (const p of sources.concat(resistors, currentSources)) {
     for (const end of [p.a, p.b]) {
       const node = find(end);
       if (node !== groundNode && !index.has(node)) index.set(node, index.size);
@@ -398,6 +487,13 @@ function solveCircuit(list) {
     z[m] = s.value;
   });
 
+  // a current source pushes its current out of the arrow end (second dot) into the circuit
+  for (const c of currentSources) {
+    const i = row(c.a), j = row(c.b);
+    if (i >= 0) z[i] -= c.value;
+    if (j >= 0) z[j] += c.value;
+  }
+
   const x = solveEquations(A, z);
   const voltage = key => row(key) < 0 ? 0 : x[row(key)];
 
@@ -424,34 +520,134 @@ function solveCircuit(list) {
     branches.push({ name: s.name, current: current, direction: 'out of the + end' });
   });
 
-  return { nodes, branches, switches: switches.map(s => ({ name: s.name, closed: s.closed })) };
+  // for the animation: current through each part (positive = from its first dot to its second)
+  const info = new Map();
+  for (const r of resistors) {
+    info.set(r, { current: (voltage(r.a) - voltage(r.b)) / r.value, voltage: voltage(r.a) - voltage(r.b) });
+  }
+  sources.forEach((s, k) => {
+    info.set(s, { current: x[n + k], voltage: s.value });   // positive = from its first dot to its second
+  });
+  for (const c of currentSources) {
+    info.set(c, { current: c.value, voltage: voltage(c.a) - voltage(c.b) });
+    branches.push({ name: c.name, current: c.value, direction: 'out of the arrow end' });
+  }
+  const paths = flowPaths(list, info);
+
+  // power: what each part uses (resistors) or supplies (sources), in watts
+  const power = { used: [], supplied: [], totalUsed: 0, totalSupplied: 0 };
+  for (const r of resistors) {
+    const watts = info.get(r).current ** 2 * r.value;
+    power.used.push({ name: r.name, watts });
+    power.totalUsed += watts;
+  }
+  for (const s of sources) {
+    const watts = s.value * -info.get(s).current;          // volts x current pushed out of the + end
+    power.supplied.push({ name: s.name, watts });
+    power.totalSupplied += watts;
+  }
+  for (const c of currentSources) {
+    const watts = c.value * (voltage(c.b) - voltage(c.a)); // current x the voltage it pushes against
+    power.supplied.push({ name: c.name, watts });
+    power.totalSupplied += watts;
+  }
+  return { nodes, branches, switches: switches.map(s => ({ name: s.name, closed: s.closed })), info, paths, power };
 }
 
-function showResults() {
-  const output = document.getElementById('results');
-  try {
-    const result = solveCircuit(parts);
-    let text = 'NODE VOLTAGES\n';
-    for (const node of result.nodes) text += `${node.name}: ${node.voltage.toFixed(3)} V\n`;
-    text += '\nBRANCH CURRENTS\n';
-    for (const b of result.branches) {
-      text += `${b.name}: ${(b.current * 1000).toFixed(3)} mA (${b.direction})\n`;
-    }
-    if (result.switches.length > 0) {
-      text += '\nSWITCHES\n';
-      for (const s of result.switches) {
-        text += `${s.name}: ${s.closed ? 'closed (current can flow)' : 'open (no current can flow)'}\n`;
+// Works out the current in every wire piece, so dots can move along the wires too.
+// Each part pushes current into the wires or pulls it out; the wires must carry the difference.
+function flowPaths(list, info) {
+  const injected = {};                         // dot -> current the parts push into the wires there
+  const addInjected = (key, amount) => { injected[key] = (injected[key] || 0) + amount; };
+  const edges = new Map();                     // one piece of wire between two neighbouring dots
+  const addEdge = (u, v) => {
+    if (u === v) return;
+    const id = u < v ? u + '|' + v : v + '|' + u;
+    if (!edges.has(id)) edges.set(id, { u, v, flow: 0 });
+  };
+  const paths = [];
+  for (const p of list) {
+    if (p.type === 'wire') {
+      const keys = dotsBetween(p.a, p.b);
+      for (let i = 0; i + 1 < keys.length; i++) addEdge(keys[i], keys[i + 1]);
+    } else if (p.type === 'switch' && p.closed) {
+      addEdge(p.a, p.b);
+    } else if (info.has(p)) {
+      const current = info.get(p).current;
+      addInjected(p.a, -current);              // the part takes this current from the wires at a ...
+      addInjected(p.b, current);               // ... and gives it back at b
+      if (Math.abs(current) > 1e-9) {
+        const mid = { x: (position(p.a).x + position(p.b).x) / 2, y: (position(p.a).y + position(p.b).y) / 2 };
+        paths.push(current > 0 ? { from: p.a, to: p.b, current, hide: mid }
+                               : { from: p.b, to: p.a, current: -current, hide: mid });
       }
     }
-    output.textContent = text;
-  } catch (error) {
-    output.textContent = error.message;
   }
+  // connect the pieces into trees, then work from the leaves towards the root
+  const next = new Map();
+  for (const e of edges.values()) {
+    for (const key of [e.u, e.v]) {
+      if (!next.has(key)) next.set(key, []);
+      next.get(key).push(e);
+    }
+  }
+  const seen = new Set();
+  for (const root of next.keys()) {
+    if (seen.has(root)) continue;
+    seen.add(root);
+    const order = [root], via = new Map();
+    for (let i = 0; i < order.length; i++) {
+      for (const e of next.get(order[i])) {
+        const v = e.u === order[i] ? e.v : e.u;
+        if (!seen.has(v)) { seen.add(v); via.set(v, { e, parent: order[i] }); order.push(v); }
+      }
+    }
+    const below = new Map();                   // current arriving from the dots further out
+    for (let i = order.length - 1; i > 0; i--) {
+      const v = order[i];
+      const total = (injected[v] || 0) + (below.get(v) || 0);   // must leave through the edge to the parent
+      const { e, parent } = via.get(v);
+      e.flow = e.u === v ? total : -total;
+      below.set(parent, (below.get(parent) || 0) + total);
+    }
+  }
+  for (const e of edges.values()) {
+    if (Math.abs(e.flow) < 1e-9) continue;
+    paths.push(e.flow > 0 ? { from: e.u, to: e.v, current: e.flow }
+                          : { from: e.v, to: e.u, current: -e.flow });
+  }
+  return paths;
 }
+
+function resultText(result) {
+  let text = 'NODE VOLTAGES\n';
+  for (const node of result.nodes) text += `${node.name}: ${node.voltage.toFixed(3)} V\n`;
+  text += '\nBRANCH CURRENTS\n';
+  for (const b of result.branches) {
+    text += `${b.name}: ${(b.current * 1000).toFixed(3)} mA (${b.direction})\n`;
+  }
+  if (result.switches.length > 0) {
+    text += '\nSWITCHES\n';
+    for (const s of result.switches) {
+      text += `${s.name}: ${s.closed ? 'closed (current can flow)' : 'open (no current can flow)'}\n`;
+    }
+  }
+  const mW = w => (w * 1000).toFixed(3) + ' mW';
+  text += '\nPOWER (P = V x I)\n';
+  for (const item of result.power.used) text += `${item.name} uses ${mW(item.watts)}\n`;
+  for (const item of result.power.supplied) {
+    text += `${item.name} ${item.watts >= 0 ? 'supplies' : 'absorbs'} ${mW(Math.abs(item.watts))}\n`;
+  }
+  text += `Total supplied: ${mW(result.power.totalSupplied)}   Total used by resistors: ${mW(result.power.totalUsed)}\n`;
+  return text;
+}
+
+function showResults() { setLive(true); }
 
 document.querySelectorAll('[data-tool]').forEach(b =>
   b.addEventListener('click', () => chooseTool(b.dataset.tool)));
 document.getElementById('run').addEventListener('click', showResults);
+document.getElementById('stop').addEventListener('click', () => setLive(false));
 document.getElementById('clear').addEventListener('click', () => {
   if (parts.length > 0) remember();       // so Undo can bring the circuit back
   parts = [];
@@ -467,7 +663,84 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// ===== 6. Light and dark mode =====
+// ===== 6. Save and load =====
+// Save: the circuit is written to a small text file (JSON) that the browser downloads.
+function saveCircuit() {
+  const text = JSON.stringify({ app: 'dc-circuit-simulator', version: 1, parts: parts }, null, 2);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = 'circuit.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+// Check a loaded file before using it, so a wrong file can never break the page
+function checkLoadedParts(list) {
+  if (!Array.isArray(list)) throw new Error('The file has no list of parts.');
+  const dotOk = key => {
+    if (typeof key !== 'string' || !/^\d+,\d+$/.test(key)) return false;
+    const [c, r] = key.split(',').map(Number);
+    return c < COLS && r < ROWS;
+  };
+  const clean = [];
+  for (const p of list) {
+    if (!p || !['source', 'resistor', 'isource', 'wire', 'switch', 'ground'].includes(p.type) || !dotOk(p.a)) {
+      throw new Error('The file contains a part that this simulator does not know.');
+    }
+    if (p.type === 'ground') { clean.push({ type: 'ground', a: p.a }); continue; }
+    if (!dotOk(p.b) || p.a === p.b) throw new Error('The file contains a part with a wrong position.');
+    if (p.type === 'wire') { clean.push({ type: 'wire', a: p.a, b: p.b }); continue; }
+    if (typeof p.name !== 'string' || p.name.length > 12) throw new Error('The file contains a part with a wrong name.');
+    if (p.type === 'switch') { clean.push({ type: 'switch', name: p.name, a: p.a, b: p.b, closed: p.closed !== false }); continue; }
+    if (!(Number(p.value) > 0) || !isFinite(Number(p.value))) throw new Error('The file contains a part with a wrong value.');
+    clean.push({ type: p.type, name: p.name, a: p.a, b: p.b, value: Number(p.value) });
+  }
+  return clean;
+}
+
+function loadCircuit(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const loaded = checkLoadedParts(Array.isArray(data) ? data : data.parts);
+      remember();                 // so Undo can bring the old circuit back
+      parts = loaded;
+      firstPoint = null;
+      changed();
+    } catch (error) {
+      alert(error instanceof SyntaxError ? 'This is not a circuit file.' : error.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+const fileBox = document.getElementById('file');
+document.getElementById('save').addEventListener('click', saveCircuit);
+document.getElementById('load').addEventListener('click', () => fileBox.click());
+fileBox.addEventListener('change', () => {
+  if (fileBox.files.length > 0) loadCircuit(fileBox.files[0]);
+  fileBox.value = '';             // so the same file can be chosen again
+});
+
+// ===== 7. Animation on or off =====
+// Starts off for people whose computer asks for less motion
+let animationOn = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const animButton = document.getElementById('anim');
+
+function showAnimButton() {
+  animButton.textContent = 'Animation: ' + (animationOn ? 'On' : 'Off');
+}
+animButton.addEventListener('click', () => {
+  animationOn = !animationOn;
+  showAnimButton();
+  draw();
+});
+showAnimButton();
+
+// ===== 8. Light and dark mode =====
 const themeButton = document.getElementById('theme');
 
 function setTheme(name) {
@@ -491,4 +764,6 @@ themeButton.addEventListener('click', () => {
 
 startTheme();
 undoButton.disabled = true;               // nothing to undo yet
+document.getElementById('stop').disabled = true;
+if (window.requestAnimationFrame) requestAnimationFrame(animate);
 chooseTool('source');
