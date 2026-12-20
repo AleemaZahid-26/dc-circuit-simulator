@@ -129,24 +129,20 @@ Prompt: "After building the simulator and testing ten circuits against hand calc
 Result: A Switch tool was added to the toolbar. Clicking the switch on the grid opens or closes it. The solver treats a closed switch as a plain connection and an open switch as no connection, so no current flows through it. A "SWITCHES" section in the results shows the state of each switch. Undo, Delete Part and the light and dark modes all work with the switch. The new error messages mention an open switch when it may be cutting the circuit.
 
 
-18. Animation 
+18. Animation and Animation On/Off Button
 
-Issue: The project brief requires moving dots on the wires that show the direction and size of the current, live voltage and current labels, and a switch that can be flipped while the simulator is running.
+Issue: The project brief requires moving dots on the wires that show the direction and size of the current, live voltage and current labels, and a switch that can be flipped while the simulator is running. After the animation was added, some users may also not want moving dots, for example people who find motion distracting or whose computer is set to reduce motion.
 
-Prompt: "After the switch was added, what is the next step in completing the project?" Claude proposed the animation next, and I approved it: "Ok."
+Prompts:
+(a) After the switch was added, I asked what the next step was. Claude proposed the animation, and I approved it: "Ok."
+(b) "What if someone doesn't want the animation?"
 
-Result: The Run button now starts a live mode. Moving dots travel along the wires and through the parts in the direction of the current. Bigger currents make the dots faster and larger. Each source and resistor shows its current and voltage live. The circuit is solved again after every change, so the switch can be flipped while it runs. A Stop button ends the animation. The solver also works out the current in each wire, and the totals at every junction add up to zero.
+Result: The Run button now starts a live mode. Moving dots travel along the wires and through the parts in the direction of the current. Bigger currents make the dots faster and larger. Each source and resistor shows its current and voltage live, and the circuit is solved again after every change, so the switch can be flipped while it runs. A Stop button ends the live mode. In answer to prompt (b), an "Animation: On/Off" button was added. When the animation is off, the dots are hidden but the live results and labels remain. The animation also starts off automatically for users whose computer is set to reduce motion.
 
-19. Animation ON and OFF
+19. Save and Load 
 
-Prompt: "After the animation was added, I asked: what if someone doesn't want the animation?"
+Issue: The project brief requires the user to be able to save a circuit and load it again later. The simulator had no way to keep a circuit after the page was closed.
 
-Result: An "Animation: On/Off" button was added. When the animation is off, the moving dots are hidden but the live results and labels remain. The animation also starts off automatically for users whose computer is set to reduce motion. The main animation was built from the earlier prompt in which I approved it ("Ok").
+Prompt: "Okay, now what is the next step?" Claude proposed Save and Load next, and I continued with that plan.
 
-20. Save and Load (20 December 2026)
-
-Issue: The project brief requires the user to be able to save a circuit and load it again later.
-
-Prompt: "Okay, the animation works. What is the next step in completing the project?" Claude proposed Save and Load next, and I approved it by continuing with the plan.
-
-Result: A Save button downloads the circuit as a file called circuit.json, including whether each switch is open or closed. A Load button opens a saved file and puts the circuit back on the grid. Loading can be undone with Undo. The program checks every loaded file, so a wrong file shows a clear message and leaves the current circuit unchanged.
+Result: A Save button downloads the circuit as a file called circuit.json, including whether each switch is open or closed. A Load button opens a saved file and puts the circuit back on the grid. Loading can be undone with Undo. Every loaded file is checked, so a wrong file shows a clear message and leaves the current circuit unchanged.
