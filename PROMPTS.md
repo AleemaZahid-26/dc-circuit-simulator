@@ -89,3 +89,9 @@ Issue: The project brief requires a switch that the user can open and close whil
 Prompt: "After building the simulator and testing ten circuits against hand calculations, what is the next step in completing the project?" Claude proposed adding a switch first. I then approved that step: "Ok."
 
 Result: A Switch tool was added to the toolbar. Clicking the switch on the grid opens or closes it. The solver treats a closed switch as a plain connection and an open switch as no connection, so no current flows through it. A "SWITCHES" section in the results shows the state of each switch. Undo, Delete Part and the light and dark modes all work with the switch. The new error messages mention an open switch when it may be cutting the circuit.
+
+18. Animation
+
+Prompt: "After the animation was added, I asked: what if someone doesn't want the animation?"
+
+Result: An "Animation: On/Off" button was added. When the animation is off, the moving dots are hidden but the live results and labels remain. The animation also starts off automatically for users whose computer is set to reduce motion. The main animation was built from the earlier prompt in which I approved it ("Ok").
