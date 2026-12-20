@@ -12,9 +12,10 @@ const help = {
   source: 'Click the + end first, then the - end (any two dots in the same row or column).',
   resistor: 'Click two dots in the same row or column. They can be far apart.',
   wire: 'Click two dots in the same row or column. They can be far apart.',
+  switch: 'Click two dots to place a switch. Then click the switch to open or close it.',
   ground: 'Click one dot on a wire, or where a part ends. Ground means 0 V.',
   edit: 'Type the new value, then click the middle of a source or resistor.',
-  delete: 'Click a part (source, resistor, wire or ground) to delete it.'
+  delete: 'Click a part (source, resistor, switch, wire or ground) to delete it.'
 };
 
 // ===== 2. Editor: drawing and clicking =====
@@ -33,7 +34,21 @@ function add(tag, attrs, text) {
 
 function label(part) {
   if (part.type === 'source') return part.name + ' = ' + part.value + ' V';
+  if (part.type === 'switch') return part.name + (part.closed ? ' (closed)' : ' (open)');
   return part.name + ' = ' + part.value + ' Ω';
+}
+
+// Where the parts of a switch are drawn, along the line from dot p to dot q
+function switchGeometry(p, q) {
+  const length = Math.hypot(q.x - p.x, q.y - p.y);
+  const ux = (q.x - p.x) / length, uy = (q.y - p.y) / length;   // along the switch
+  const nx = uy, ny = -ux;                                      // sideways
+  const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+  const c1 = { x: mx - 16 * ux, y: my - 16 * uy };              // first contact
+  const c2 = { x: mx + 16 * ux, y: my + 16 * uy };              // second contact
+  // an open switch has its lever raised, pointing up and sideways from the first contact
+  const tip = { x: c1.x + 30 * (0.8 * ux + 0.6 * nx), y: c1.y + 30 * (0.8 * uy + 0.6 * ny) };
+  return { mx, my, c1, c2, tip };
 }
 
 // Make a shape clickable, so the Delete tool can remove its part
@@ -45,6 +60,7 @@ function deleteOnClick(shape, part) {
 function draw() {
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 640 400');
+  const switchesToDraw = [];    // drawn last, on top of the dots, so they can be clicked
 
   for (const part of parts) {
     const p = position(part.a);
@@ -57,6 +73,16 @@ function draw() {
       continue;
     }
     const q = position(part.b);
+    if (part.type === 'switch') {
+      // wires run from each end dot to a contact; the lever is drawn later
+      const g = switchGeometry(p, q);
+      add('line', { x1: p.x, y1: p.y, x2: g.c1.x, y2: g.c1.y, stroke: 'currentColor', 'stroke-width': 3 });
+      add('line', { x1: g.c2.x, y1: g.c2.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
+      const switchHit = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'transparent', 'stroke-width': 16 });
+      deleteOnClick(switchHit, part);
+      switchesToDraw.push({ part, g });
+      continue;
+    }
     add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
     // invisible thick line on top, so the part is easy to click
     const lineHit = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'transparent', 'stroke-width': 16 });
@@ -82,12 +108,26 @@ function draw() {
       const dotShape = add('circle', { cx: p.x, cy: p.y, r: key === firstPoint ? 8 : 4,
                                        fill: key === firstPoint ? 'orange' : '#475569' });
       if (key !== firstPoint) dotShape.style.fill = 'var(--dot)';   // follows light or dark mode
+      dotShape.style.pointerEvents = 'none';   // the dot is only a picture, so it never blocks a click
       const hit = add('circle', { cx: p.x, cy: p.y, r: 14, fill: 'transparent' });
       hit.style.cursor = 'pointer';
       // when editing or deleting, let clicks pass through to the part underneath
       if (tool === 'edit' || tool === 'delete') hit.style.pointerEvents = 'none';
       hit.addEventListener('click', () => clickDot(key));
     }
+  }
+
+  // the switches: two contacts and a lever (flat when closed, raised when open)
+  for (const { part, g } of switchesToDraw) {
+    add('circle', { cx: g.c1.x, cy: g.c1.y, r: 4, fill: 'currentColor' });
+    add('circle', { cx: g.c2.x, cy: g.c2.y, r: 4, fill: 'currentColor' });
+    const end = part.closed ? g.c2 : g.tip;
+    add('line', { x1: g.c1.x, y1: g.c1.y, x2: end.x, y2: end.y,
+                  stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round' });
+    add('text', { x: g.mx, y: g.my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
+    const flip = add('circle', { cx: g.mx, cy: g.my, r: 20, fill: 'transparent' });
+    flip.style.cursor = 'pointer';
+    flip.addEventListener('click', () => clickSwitch(part));
   }
 }
 
@@ -100,20 +140,20 @@ function nextName(letter) {
 }
 
 // ----- Undo: remember the parts list before every change -----
-const history = [];                       // older copies of the parts list
+const undoStack = [];                       // older copies of the parts list
 const undoButton = document.getElementById('undo');
 
 function remember() {
-  history.push(JSON.stringify(parts));    // a copy, so later changes do not alter it
-  if (history.length > 100) history.shift();
+  undoStack.push(JSON.stringify(parts));    // a copy, so later changes do not alter it
+  if (undoStack.length > 100) undoStack.shift();
   undoButton.disabled = false;
 }
 
 function undo() {
-  if (history.length === 0) return;
-  parts = JSON.parse(history.pop());
+  if (undoStack.length === 0) return;
+  parts = JSON.parse(undoStack.pop());
   firstPoint = null;
-  undoButton.disabled = history.length === 0;
+  undoButton.disabled = undoStack.length === 0;
   changed();
 }
 
@@ -139,7 +179,7 @@ function clickDot(key) {
   }
   const a = firstPoint, b = key;
   const value = Number(valueBox.value);
-  if (tool !== 'wire' && !(value > 0)) {
+  if (tool !== 'wire' && tool !== 'switch' && !(value > 0)) {
     alert('Enter a value bigger than 0.');
     return;
   }
@@ -149,6 +189,7 @@ function clickDot(key) {
   const part = { type: tool, a: a, b: b };
   if (tool === 'source') { part.name = nextName('V'); part.value = value; }
   if (tool === 'resistor') { part.name = nextName('R'); part.value = value; }
+  if (tool === 'switch') { part.name = nextName('S'); part.closed = true; }   // starts closed
   parts.push(part);
   firstPoint = null;
   changed();
@@ -160,6 +201,15 @@ function changeValue(part) {
   if (!(value > 0)) { alert('Enter a value bigger than 0.'); return; }
   remember();
   part.value = value;
+  changed();
+}
+
+// Clicking a switch opens or closes it (the Delete tool removes it instead)
+function clickSwitch(part) {
+  if (tool === 'delete') { deletePart(part); return; }
+  if (tool === 'edit') return;
+  remember();
+  part.closed = !part.closed;
   changed();
 }
 
@@ -217,6 +267,9 @@ function findNodes(list) {
       const root = find(p.a);
       for (const key of dotsBetween(p.a, p.b)) parent[find(key)] = root;
     }
+    if (p.type === 'switch' && p.closed) {
+      parent[find(p.a)] = find(p.b);      // a closed switch joins its two ends, like a wire
+    }
   }
   return find;
 }
@@ -256,6 +309,8 @@ function solveCircuit(list) {
   const ground = list.find(p => p.type === 'ground');
   const sources = list.filter(p => p.type === 'source');
   const resistors = list.filter(p => p.type === 'resistor');
+  const switches = list.filter(p => p.type === 'switch');
+  const openSwitches = switches.filter(s => !s.closed);
   if (!ground) throw new Error('Add a ground.');
   if (sources.length === 0) throw new Error('Add a DC source.');
   if (resistors.length === 0) throw new Error('Add a resistor.');
@@ -268,25 +323,26 @@ function solveCircuit(list) {
       'Put it on a wire, or on a dot where a part ends.');
   }
   // ----- Check the circuit and give a clear message for each mistake -----
-  const allParts = sources.concat(resistors);
+  const allParts = sources.concat(resistors);       // parts that let current through
+  const everyPart = allParts.concat(openSwitches);  // an open switch still has two ends
 
   // 1. A source with both ends joined by wires is a short circuit
   for (const s of sources) {
     if (find(s.a) === find(s.b)) {
-      throw new Error(s.name + ' is shorted: its two ends are joined by a wire. ' +
+      throw new Error(s.name + ' is shorted: its two ends are joined by a wire or a closed switch. ' +
         'Put a resistor between them.');
     }
   }
 
   // 2. Every end of every part must touch something else
   const touches = new Map();      // node -> how many part ends (and the ground) are there
-  for (const p of allParts) {
+  for (const p of everyPart) {
     for (const end of [p.a, p.b]) {
       touches.set(find(end), (touches.get(find(end)) || 0) + 1);
     }
   }
   touches.set(groundNode, (touches.get(groundNode) || 0) + 1);   // the ground counts too
-  for (const p of allParts) {
+  for (const p of everyPart) {
     if (touches.get(find(p.a)) === 1 || touches.get(find(p.b)) === 1) {
       throw new Error(p.name + ' has an end that is not connected to anything. ' +
         'Connect both ends of every part.');
@@ -308,7 +364,8 @@ function solveCircuit(list) {
   for (const p of allParts) {
     if (!reached.has(find(p.a))) {
       throw new Error(p.name + ' is not connected to the ground. ' +
-        'Every part must be joined to the rest of the circuit.');
+        'Every part must be joined to the rest of the circuit.' +
+        (openSwitches.length > 0 ? ' An open switch may be cutting the circuit.' : ''));
     }
   }
 
@@ -367,7 +424,7 @@ function solveCircuit(list) {
     branches.push({ name: s.name, current: current, direction: 'out of the + end' });
   });
 
-  return { nodes, branches };
+  return { nodes, branches, switches: switches.map(s => ({ name: s.name, closed: s.closed })) };
 }
 
 function showResults() {
@@ -379,6 +436,12 @@ function showResults() {
     text += '\nBRANCH CURRENTS\n';
     for (const b of result.branches) {
       text += `${b.name}: ${(b.current * 1000).toFixed(3)} mA (${b.direction})\n`;
+    }
+    if (result.switches.length > 0) {
+      text += '\nSWITCHES\n';
+      for (const s of result.switches) {
+        text += `${s.name}: ${s.closed ? 'closed (current can flow)' : 'open (no current can flow)'}\n`;
+      }
     }
     output.textContent = text;
   } catch (error) {
