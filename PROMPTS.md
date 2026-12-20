@@ -146,3 +146,11 @@ Issue: The project brief requires the user to be able to save a circuit and load
 Prompt: "Okay, now what is the next step?" Claude proposed Save and Load next, and I continued with that plan.
 
 Result: A Save button downloads the circuit as a file called circuit.json, including whether each switch is open or closed. A Load button opens a saved file and puts the circuit back on the grid. Loading can be undone with Undo. Every loaded file is checked, so a wrong file shows a clear message and leaves the current circuit unchanged.
+
+20. Extra Features: Current Source and Power Table 
+
+Issue: The project brief asks for two extra features of my choice, and my teacher had asked for more circuit components. The simulator only had a voltage source, resistors and a switch.
+
+Prompt: "Okay, what is the next step?" Claude proposed two extras: a current source, which is a new component, and a power table that checks that the power supplied equals the power used. I continued with that plan.
+
+Result: A Current Source tool was added, with its value in mA and an arrow showing the direction of the current. It works with Change Value, Delete Part, Undo, Save and Load and the animation. The solver adds the current source to the equations as a fixed current into the node at the arrow end. A POWER section was added to the results. It lists the power used by each resistor and supplied by each source, and shows that the total supplied equals the total used. Two new circuits were checked against hand calculations.
