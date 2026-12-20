@@ -89,28 +89,30 @@
 - All ten circuits passed.
 - The simulator results matched the hand calculations.
 
-# Solver tests : More circuits (19 December 2026)
+## 19 December 2026
+
+# Solver tests : More circuits 
 Circuits from my teacher checklist, each checked against a hand calculation. 
 
-## Circuit 11: Three resistors in series (19 December 2026)
+## Circuit 11: Three resistors in series 
 - Circuit: 12 V source, R1 = R2 = R3 = 1 kΩ in series, ground at the negative end of the source.
 - Hand calculation: Total R = 1 kΩ + 1 kΩ + 1 kΩ = 3 kΩ. I = 12 V / 3 kΩ = 4 mA. Each resistor drops 4 mA × 1 kΩ = 4 V, so the nodes are 12 V, 8 V, 4 V and 0 V.
 - Simulator result: Node 1 = 12.000 V, Node 2 = 8.000 V, Node 3 = 4.000 V. R1, R2, R3 and Vs are all 4.000 mA.
 - Match: Yes
 
-## Circuit 12: Series-parallel (19 December 2026)
+## Circuit 12: Series-parallel 
 - Circuit: 12 V source, R1 = 1 kΩ in series with R2 and R3 (1 kΩ each) in parallel, ground at the negative end of the source.
 - Hand calculation: R2 || R3 = 1 kΩ / 2 = 500 Ω. Total R = 1 kΩ + 500 Ω = 1.5 kΩ. I = 12 V / 1.5 kΩ = 8 mA. Voltage across the pair = 8 mA × 500 Ω = 4 V. Each parallel branch carries 4 mA.
 - Simulator result: Node 1 = 12.000 V, Node 2 = 4.000 V. R1 = 8.000 mA, R2 = 4.000 mA, R3 = 4.000 mA, Vs = 8.000 mA.
 - Match: Yes
 
-## Circuit 13: Two sources (19 December 2026)
+## Circuit 13: Two sources
 - Circuit: Vs = 10 V and V2 = 15 V, R1 = R2 = R3 = 1 kΩ. R1 joins Vs to point A, R2 joins V2 to point A, R3 joins A to ground. Both sources have their negative ends on ground.
 - Hand calculation: The currents into A equal the current out: (10 - A)/1000 + (15 - A)/1000 = A/1000. So 25 - 2A = A and A = 25/3 = 8.333 V. R1 = (10 - 8.333)/1 kΩ = 1.667 mA. R2 = (15 - 8.333)/1 kΩ = 6.667 mA. R3 = 8.333 V / 1 kΩ = 8.333 mA (1.667 + 6.667 = 8.333).
 - Simulator result: Node 3 (A) = 8.333 V. R1 = 1.667 mA, R2 = 6.667 mA, R3 = 8.333 mA, Vs = 1.667 mA, V2 = 6.667 mA.
 - Match: Yes
 
-## Circuit 14: Bridge circuit (19 December 2026)
+## Circuit 14: Bridge circuit 
 - Circuit: 12 V source. Left side: R1 = 1 kΩ on top and R2 = 2 kΩ at the bottom, meeting at point A. Right side: R3 = 2 kΩ on top and R4 = 1 kΩ at the bottom, meeting at point B. R5 = 1 kΩ joins A to B. Ground at the negative end of the source.
 - Hand calculation (resistances in kΩ, currents in mA): At A: (12 - A)/1 + (B - A)/1 = A/2, so 12 + B = 2.5A. At B: (12 - B)/2 + (A - B)/1 = B/1, so 6 + A = 2.5B. Substituting B = 2.5A - 12 gives 6 + A = 6.25A - 30, so 5.25A = 36 and A = 6.857 V. Then B = 2.5 × 6.857 - 12 = 5.143 V. R1 = 5.143 mA, R2 = 3.429 mA, R3 = 3.429 mA, R4 = 5.143 mA, R5 = (6.857 - 5.143)/1 = 1.714 mA. Total from the source = 5.143 + 3.429 = 8.571 mA.
 - Simulator result: Node 2 = 6.857 V, Node 3 = 5.143 V. R1 = 5.143 mA, R2 = 3.429 mA, R3 = 3.429 mA, R4 = 5.143 mA, R5 = 1.714 mA, Vs = 8.571 mA.
@@ -121,13 +123,13 @@ Circuits from my teacher checklist, each checked against a hand calculation.
 - Hand calculation: I = 12 V / 2 kΩ = 6 mA. Each resistor drops 6 V. With the ground between them, the positive end of the source is at +6 V and the negative end is at -6 V. The currents do not change when the ground moves.
 - Simulator result: Node 1 = 6.000 V, Node 2 = -6.000 V. R1 = 6.000 mA, R2 = 6.000 mA, Vs = 6.000 mA.
 - Match: Yes
-- ## Circuit 16: Edit a value (19 December 2026)
+- ## Circuit 16: Edit a value
 - Circuit: 12 V source, R1 = 1 kΩ and R2 = 1 kΩ in series. Then R1 changed to 2 kΩ with the Change Value tool.
 - Hand calculation: Before: I = 12 V / 2 kΩ = 6 mA. After: I = 12 V / (2 kΩ + 1 kΩ) = 4 mA.
 - Simulator result: 6.000 mA before the change, 4.000 mA after it.
 - Match: Yes
 
-# Error handling tests (19 December 2026)
+# Error handling tests 
 
 Tests that check the simulator shows a clear message, with no NaN or crash, when the circuit is wrong.
 
@@ -149,8 +151,9 @@ Tests that check the simulator shows a clear message, with no NaN or crash, when
 - Simulator result: "Vs is shorted: its two ends are joined by a wire. Put a resistor between them."
 - Match: Yes
 
+## 20 December 2026
 
-## Circuit 17: Series circuit with a switch (tested 20 December 2026)
+## Circuit 17: Series circuit with a switch 
 
 Circuit: a 12 V source, R1 = 1 kΩ, switch S1 and R2 = 1 kΩ, all in series, with the ground at the bottom-left of the source.
 
@@ -167,7 +170,7 @@ Switch open: R1 = 0.000 mA, R2 = 0.000 mA, source = 0.000 mA
 
 Match: Yes
 
-## Circuit 18: Animation check on a series-parallel circuit (tested 20 December 2026)
+## Circuit 18: Animation check on a series-parallel circuit 
 
 Circuit: a 12 V source, R1 = 1 kΩ in series with R2 = 2 kΩ and R3 = 2 kΩ in parallel.
 
@@ -184,7 +187,7 @@ The moving dots travel from the + end of the source through R1 and then split in
 
 Match: Yes
 
-## Circuit 19: Save and Load check (tested 20 December 2026)
+## Circuit 19: Save and Load check
 
 Circuit: the series circuit with a switch from Circuit 17: a 12 V source, R1 = 1 kΩ, switch S1 and R2 = 1 kΩ.
 
@@ -204,7 +207,7 @@ Wrong files: a text file that is not a circuit, a part of an unknown type, a par
 Match: Yes
 
 
-## Circuit 20: Current source with two resistors in parallel (tested 20 December 2026)
+## Circuit 20: Current source with two resistors in parallel 
 
 Circuit: a 3 mA current source pushing current into R1 = 1 kΩ and R2 = 2 kΩ in parallel to the ground.
 
@@ -220,7 +223,7 @@ Total supplied 6.000 mW, total used 6.000 mW
 
 Match: Yes
 
-## Circuit 21: Voltage source and current source together (tested 20 December 2026)
+## Circuit 21: Voltage source and current source together
 
 Circuit: a 12 V source, R1 = 1 kΩ in series, then a junction with R2 = 2 kΩ to the ground and a 1 mA current source pushing into the junction.
 
@@ -233,5 +236,22 @@ Current in R1 = (12 - 8.667) / 1000 = 3.333 mA, current in R2 = 8.667 / 2000 = 4
 Simulator result:
 Junction 8.667 V, R1 = 3.333 mA, R2 = 4.333 mA, Vs = 3.333 mA, I1 = 1.000 mA
 Total supplied 48.667 mW, total used 48.667 mW
+
+Match: Yes
+
+
+
+## Circuit 22: Diagonal resistors in series 
+
+Circuit: a 12 V source on the left edge, R1 = 1 kΩ drawn diagonally from the top-left dot to a dot two columns across and two rows down, and R2 = 1 kΩ drawn diagonally from that dot back to the bottom-left dot, with the ground at the bottom-left.
+
+Hand calculation:
+R total = 1000 + 1000 = 2000 Ω
+I = 12 / 2000 = 6 mA
+Voltage across each resistor = 6 mA x 1000 Ω = 6 V
+
+Simulator result:
+R1 = 6.000 mA, R2 = 6.000 mA, source = 6.000 mA, middle node = 6.000 V
+Power used 36 mW + 36 mW = 72 mW, power supplied = 72 mW
 
 Match: Yes
