@@ -203,3 +203,35 @@ Wrong files: a text file that is not a circuit, a part of an unknown type, a par
 
 Match: Yes
 
+
+## Circuit 20: Current source with two resistors in parallel (tested 20 December 2026)
+
+Circuit: a 3 mA current source pushing current into R1 = 1 kΩ and R2 = 2 kΩ in parallel to the ground.
+
+Hand calculation:
+R parallel = (1000 x 2000) / (1000 + 2000) = 667 Ω
+V = I x R = 0.003 x 667 = 2 V
+Current in R1 = 2 / 1000 = 2 mA, current in R2 = 2 / 2000 = 1 mA
+Power used = 4 mW + 2 mW = 6 mW. Power supplied = 3 mA x 2 V = 6 mW.
+
+Simulator result:
+Node voltage 2.000 V, R1 = 2.000 mA, R2 = 1.000 mA, I1 = 3.000 mA
+Total supplied 6.000 mW, total used 6.000 mW
+
+Match: Yes
+
+## Circuit 21: Voltage source and current source together (tested 20 December 2026)
+
+Circuit: a 12 V source, R1 = 1 kΩ in series, then a junction with R2 = 2 kΩ to the ground and a 1 mA current source pushing into the junction.
+
+Hand calculation:
+Current into the junction through R1 = (12 - V) / 1000. The current source adds 1 mA. R2 takes V / 2000.
+(12 - V) / 1000 + 0.001 = V / 2000
+0.013 = V x 0.0015, so V = 8.667 V
+Current in R1 = (12 - 8.667) / 1000 = 3.333 mA, current in R2 = 8.667 / 2000 = 4.333 mA
+
+Simulator result:
+Junction 8.667 V, R1 = 3.333 mA, R2 = 4.333 mA, Vs = 3.333 mA, I1 = 1.000 mA
+Total supplied 48.667 mW, total used 48.667 mW
+
+Match: Yes
