@@ -148,3 +148,21 @@ Tests that check the simulator shows a clear message, with no NaN or crash, when
 - Expected: A clear message and no crash.
 - Simulator result: "Vs is shorted: its two ends are joined by a wire. Put a resistor between them."
 - Match: Yes
+
+
+## Circuit 17: Series circuit with a switch (tested 20 December 2026)
+
+Circuit: a 12 V source, R1 = 1 kΩ, switch S1 and R2 = 1 kΩ, all in series, with the ground at the bottom-left of the source.
+
+Hand calculation (switch closed):
+I = V / (R1 + R2) = 12 / (1000 + 1000) = 0.006 A = 6 mA
+Voltage across R1 = 6 V, voltage across R2 = 6 V
+
+Hand calculation (switch open):
+An open switch breaks the circuit, so I = 0 mA.
+
+Simulator result:
+Switch closed: R1 = 6.000 mA, R2 = 6.000 mA, source = 6.000 mA
+Switch open: R1 = 0.000 mA, R2 = 0.000 mA, source = 0.000 mA
+
+Match: Yes
