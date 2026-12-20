@@ -166,3 +166,40 @@ Switch closed: R1 = 6.000 mA, R2 = 6.000 mA, source = 6.000 mA
 Switch open: R1 = 0.000 mA, R2 = 0.000 mA, source = 0.000 mA
 
 Match: Yes
+
+## Circuit 18: Animation check on a series-parallel circuit (tested 20 December 2026)
+
+Circuit: a 12 V source, R1 = 1 kΩ in series with R2 = 2 kΩ and R3 = 2 kΩ in parallel.
+
+Hand calculation:
+R2 and R3 in parallel = (2000 x 2000) / (2000 + 2000) = 1000 Ω
+Total resistance = 1000 + 1000 = 2000 Ω
+Total current I = 12 / 2000 = 6 mA
+Voltage across R1 = 6 V, voltage across R2 and R3 = 6 V
+Current in R2 = 6 / 2000 = 3 mA, current in R3 = 3 mA
+
+Simulator result:
+R1 = 6.000 mA, R2 = 3.000 mA, R3 = 3.000 mA, source = 6.000 mA
+The moving dots travel from the + end of the source through R1 and then split into the two branches.
+
+Match: Yes
+
+## Circuit 19: Save and Load check (tested 20 December 2026)
+
+Circuit: the series circuit with a switch from Circuit 17: a 12 V source, R1 = 1 kΩ, switch S1 and R2 = 1 kΩ.
+
+Test steps:
+1. Draw the circuit with the switch open and click Save. The file circuit.json was downloaded.
+2. Click Clear All. The grid was empty.
+3. Click Load and choose circuit.json. All 6 parts came back, with the switch still open.
+4. Close the switch and press Run.
+
+Hand calculation (switch closed):
+I = 12 / (1000 + 1000) = 0.006 A = 6 mA
+
+Simulator result: R1 = 6.000 mA, R2 = 6.000 mA, source = 6.000 mA. With the switch open, all currents were 0.000 mA, the same as before saving.
+
+Wrong files: a text file that is not a circuit, a part of an unknown type, a part outside the grid and a negative resistor value each showed a clear message and left the circuit unchanged.
+
+Match: Yes
+
