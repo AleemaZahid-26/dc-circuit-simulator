@@ -90,7 +90,15 @@ Prompt: "After building the simulator and testing ten circuits against hand calc
 
 Result: A Switch tool was added to the toolbar. Clicking the switch on the grid opens or closes it. The solver treats a closed switch as a plain connection and an open switch as no connection, so no current flows through it. A "SWITCHES" section in the results shows the state of each switch. Undo, Delete Part and the light and dark modes all work with the switch. The new error messages mention an open switch when it may be cutting the circuit.
 
-18. Animation
+
+18. Animation 
+Issue: The project brief requires moving dots on the wires that show the direction and size of the current, live voltage and current labels, and a switch that can be flipped while the simulator is running.
+
+Prompt: "After the switch was added, what is the next step in completing the project?" Claude proposed the animation next, and I approved it: "Ok."
+
+Result: The Run button now starts a live mode. Moving dots travel along the wires and through the parts in the direction of the current. Bigger currents make the dots faster and larger. Each source and resistor shows its current and voltage live. The circuit is solved again after every change, so the switch can be flipped while it runs. A Stop button ends the animation. The solver also works out the current in each wire, and the totals at every junction add up to zero.
+
+19. Animation ON and OFF
 
 Prompt: "After the animation was added, I asked: what if someone doesn't want the animation?"
 
