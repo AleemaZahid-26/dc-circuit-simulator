@@ -5,76 +5,114 @@ Date: 27 November 2026
 Note: This log doesn't yet include basic click-by-click help questions. Some prompts have been reworded or shortened. 
 
 1. Initial Project Development
+
 Prompt: I want to build a single-page DC circuit simulator using plain HTML, CSS and JavaScript. The application should have a grid where I can place different circuit components, such as a DC voltage source, resistors and ground, and connect them using wires. First, help me understand how we can structure and develop this application.
+
 Result: Worked. The AI explained the code structure and basic plan before writing code.
 
 2. Understanding the Project Requirements
+
 Prompt: Can you explain again what exactly we are supposed to do in this project? I'm still a little confused about the overall idea. Please explain the main purpose of the simulator and what we are expected to create in simple words.
+
 Result: Worked. I got a simpler explanation of the project plan.
 
 3. Understanding the Three Files
+
 Prompt: Can you explain the index.html file and the other two files again? I'm still having difficulty understanding their purpose. Please explain each file separately in simple English and tell me how they work together to make the simulator function.
+
 Result: Worked. I got an explanation of the three files and their purposes.
 
 4. Writing the Code
+
 Prompt: Okay, now that I have a basic understanding of the project structure, let's start writing the code. Create the required HTML, CSS and JavaScript files and implement the basic simulator that we discussed.
+
 Result: Worked for the series test. It created index.html, style.css and script.js. With 12 V and two 1000 Ω resistors in series, it showed 6 mA and node voltages of 12 V, 6 V and 0 V.
 
 5. Removing a Resistor
+
 Prompt: I want to remove only the second resistor from my circuit while keeping the first resistor and the rest of the circuit unchanged. How can I do this? Is there a way to remove an individual component without affecting everything else?
+
 Result: Tested. Worked. The AI suggested replacing the resistor with a wire. There was no delete button yet.The circuit showed the values for a single resistor when connected in series with the source.
 
 6. Understanding How the Simulator Was Made
+
 Prompt: I want to understand how you actually created this application. Is this type of application called a DC circuit simulator? Can you explain what makes it a simulator and how the different parts work together?
+
 Result: Worked. I got an explanation of the simulator and its files.
 
 7. Reading the Code
+
 Prompt: How can I open and read the code you wrote to make this simulator work? Please guide me on how to access the code files.
+
 Result: Worked. I got instructions for opening the code files.
 
 8. Understanding Prompts
+
 Prompt: One more thing: what exactly is a prompt when we use an AI assistant? Can you explain what it means, why we write prompts and how they help the AI understand what we want it to do?
+
 Result: Worked. I got an explanation of what a prompt is.
 
 9. Preparing the Prompt List
+
 Prompt: Can you prepare a complete list of all the main prompts I used during this project? Keep them in the same order so I can include them in my project documentation.
+
 Result: Worked. I got a list of the prompts used.
 
-## 19 December 2026 (final week)
-
+## 19 December 2026
 10. Deleting a Single Part
+
 Issue: My teacher's Week 1 review (Issue #1) stated that the only way to remove anything from the drawing was the "Clear All" button, and asked for a way to delete one part.
+
 Prompt: My teacher has pointed out that the simulator currently offers only "Clear All" and no way to remove a single component. Please add a tool that allows me to delete one individual part (a source, a resistor, a wire or the ground) without affecting the rest of the circuit.
+
 Result: Worked. The AI added a "Delete Part" button. When it is selected, clicking a part removes only that part. I replaced my files and tested the button on each type of part, and it worked as expected.
 
 11. Longer Parts
+
 Issue: My teacher's Week 1 review (Issue #1) stated: "A resistor can only join two dots next to each other. Longer parts would make drawing easier."
+
 Prompt: Currently, a resistor, a source or a wire can only connect two dots that are directly next to each other. Please change the editor so that a part can connect any two dots in the same row or column, even when they are far apart, to make drawing circuits easier.
+
 Result: Worked. Parts can now join any two dots in the same row or column, and a circuit built from long parts gave the correct 6 mA. The page was blank at first because I had saved my file as script (2).js instead of script.js. That was my own mistake and not an error in the code, and renaming the file fixed it.
 
 12. Ground on a Wire
+
 Issue: Found during my own testing: the simulator displayed "Cannot solve" when I placed the ground on a middle dot of a wire instead of at its end.
+
 Prompt: When I place the ground on a middle point of a wire, the simulator shows an error. Please fix this so that, no matter on which point of a node I place the ground, the simulator still shows the correct values.
+
 Result: Worked. The AI explained that a part connects only at its end dots, so a ground on a middle dot was not joined to anything. It then changed the code so that every dot lying on a wire is treated as part of that wire. I placed the ground on several different dots and obtained 12 V, 6 V and 6 mA every time.
 
 13. Checking the Checklist Circuits
+
 Issue: My teacher's Part 1 checklist asked me to build and verify a series-parallel circuit, a two-source circuit and a bridge circuit, and his review asked me to add a circuit with two sources to TESTING.md.
+
 Prompt: I have drawn the three circuits from my teacher's Part 1 checklist (series-parallel, two sources and bridge). Please help me confirm that the simulator's results match the expected values, and tell me if any of them reveal a problem.
+
 Result: Worked after one fix. While testing two sources, the AI found that both sources were given the same name, Vs, and renamed the second one V2. My first series-parallel drawing contained three resistors in series (4 mA), which was my own drawing mistake. After I redrew it, I obtained 8 mA, 4 mA and 4 mA. The two-source circuit gave A = 8.333 V and the bridge circuit gave 6.857 V and 5.143 V. I carried out every hand calculation myself and recorded them in TESTING.md (circuits 11 to 16).
 
 14. Missing Error Message
+
 Issue: My teacher's checklist required clear error messages (no NaN and no crash) for a missing ground, an unconnected resistor end and a shorted source. During my own testing, the simulator displayed 0 mA and no error after I deleted R2.
+
 Prompt: After I deleted resistor R2, the simulator does not show any error, even though R1 now has one end that is connected to nothing. Please make the simulator display a clear error message in this situation.
+
 Result: Worked after the fix. This was a real defect. The AI added clear messages for an unconnected part end, for a shorted source, and for a part that is not joined to the ground. I tested all three cases and recorded them in TESTING.md as error tests 1 to 3.
 
 15. Light and Dark Mode
+
 Issue: My teacher asked for light and dark modes for the convenience of the users.
+
 Prompt: Please add a light mode and a dark mode to my simulator, with a button to switch between them. The choice should be remembered, and every existing feature must continue to work in both modes.
+
 Result: Worked. A new button switches between light and dark mode and remembers my choice after the page is reloaded. The wires, labels and dots of the circuit remain clearly visible in both modes. I tested drawing and running a circuit in each mode.
 
 16. Undo
+
 Issue: My teacher's Week 1 review (Issue #1) suggested, under "Next week, try", that I add rotate and undo.
+
 Prompt: Please add an Undo button, and the Ctrl+Z shortcut, so that I can take back my last action without clearing the whole circuit.
+
 Result: Worked. The Undo button and Ctrl+Z take back placing a part, deleting a part, changing a value, placing the ground and Clear All, and can be repeated many times. While testing, the AI found that clicking the centre of a part sitting on a dot did nothing, and fixed it. I tested undo in the browser myself.
 
 Feedback handled without a prompt:
@@ -92,6 +130,7 @@ Result: A Switch tool was added to the toolbar. Clicking the switch on the grid 
 
 
 18. Animation 
+
 Issue: The project brief requires moving dots on the wires that show the direction and size of the current, live voltage and current labels, and a switch that can be flipped while the simulator is running.
 
 Prompt: "After the switch was added, what is the next step in completing the project?" Claude proposed the animation next, and I approved it: "Ok."
@@ -103,3 +142,11 @@ Result: The Run button now starts a live mode. Moving dots travel along the wire
 Prompt: "After the animation was added, I asked: what if someone doesn't want the animation?"
 
 Result: An "Animation: On/Off" button was added. When the animation is off, the moving dots are hidden but the live results and labels remain. The animation also starts off automatically for users whose computer is set to reduce motion. The main animation was built from the earlier prompt in which I approved it ("Ok").
+
+20. Save and Load (20 December 2026)
+
+Issue: The project brief requires the user to be able to save a circuit and load it again later.
+
+Prompt: "Okay, the animation works. What is the next step in completing the project?" Claude proposed Save and Load next, and I approved it by continuing with the plan.
+
+Result: A Save button downloads the circuit as a file called circuit.json, including whether each switch is open or closed. A Load button opens a saved file and puts the circuit back on the grid. Loading can be undone with Undo. The program checks every loaded file, so a wrong file shows a clear message and leaves the current circuit unchanged.
