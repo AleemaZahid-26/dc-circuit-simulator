@@ -154,3 +154,13 @@ Issue: The project brief asks for two extra features of my choice, and my teache
 Prompt: "Okay, what is the next step?" Claude proposed two extras: a current source, which is a new component, and a power table that checks that the power supplied equals the power used. I continued with that plan.
 
 Result: A Current Source tool was added, with its value in mA and an arrow showing the direction of the current. It works with Change Value, Delete Part, Undo, Save and Load and the animation. The solver adds the current source to the equations as a fixed current into the node at the arrow end. A POWER section was added to the results. It lists the power used by each resistor and supplied by each source, and shows that the total supplied equals the total used. Two new circuits were checked against hand calculations.
+
+## 21 December 2026
+
+21. Diagonal Placement of Parts 
+
+Issue: The simulator only allowed parts and wires to be placed along rows or columns of the grid. Parts could not be placed or attached diagonally between dots, which made some circuits impossible to draw.
+
+Prompt: "We can't place and attach resistors or anything diagonally along the dots."
+
+Result: A part can now join any two different dots, including diagonal connections. The solver finds every dot that lies exactly on a wire's line, so a ground or part can connect at those dots. The animation, Undo, Delete, Save and Load, the switch and the current source all work with diagonal parts. The new behaviour was checked with diagonal resistors, a diagonal switch, a diagonal current source and a ground placed on a diagonal wire.
