@@ -16,6 +16,10 @@
     <button data-tool="wire">Wire</button>
     <button data-tool="switch">Switch</button>
     <button data-tool="ground">Ground</button>
+    <button data-tool="ammeter">Ammeter</button>
+    <button data-tool="voltmeter">Voltmeter</button>
+    <button data-tool="rotate">Rotate Right</button>
+    <button data-tool="rotateleft">Rotate Left</button>
     <button data-tool="edit">Change Value</button>
     <button data-tool="delete">Delete Part</button>
     <button id="undo">Undo</button>
@@ -28,13 +32,13 @@
   </div>
 
   <label>Value:
-    <input id="value" type="number" min="0" step="any" value="12">
+    <input id="value" type="text" inputmode="decimal" value="12">
     <span id="unit">V</span>
   </label>
 
   <p id="help"></p>
 
-  <svg id="grid" width="640" height="400"></svg>
+  <svg id="grid" width="784" height="528"></svg>
 
   <p><button id="run">Run</button> <button id="stop">Stop</button></p>
   <pre id="results">Draw a circuit, then press Run.</pre>

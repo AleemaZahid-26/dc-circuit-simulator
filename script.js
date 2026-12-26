@@ -1,6 +1,7 @@
 // ===== 1. Parts list =====
-const SPACING = 80;           // distance between grid dots
-const COLS = 8, ROWS = 5;
+const SPACING = 64;           // distance between grid dots
+const COLS = 12, ROWS = 8;     // 12 x 8 = 96 dots
+const WIDTH = 40 * 2 + (COLS - 1) * SPACING, HEIGHT = 40 * 2 + (ROWS - 1) * SPACING;
 const svg = document.getElementById('grid');
 const valueBox = document.getElementById('value');
 
@@ -11,11 +12,15 @@ let firstPoint = null;        // first dot clicked
 const help = {
   source: 'Click the + end first, then the - end. Any two dots work, even diagonal ones.',
   resistor: 'Click any two dots, even diagonal ones. They can be far apart.',
-  isource: 'Value is in mA. Click the tail first, then the arrow end: the current comes out of the arrow end.',
+  ammeter: 'Ammeter: click two dots. Put it IN the path of the current (like a part in series). It reads the current from its first dot (red +) to its second dot.',
+  voltmeter: 'Voltmeter: click two dots. Put it ACROSS a part (one dot on each side). It reads the voltage of its first dot (red +) minus its second dot. It does not change the circuit.',
+  isource: 'Value is in amps (2m = 2 mA). Click the tail first, then the arrow end: the current comes out of the arrow end.',
   wire: 'Click any two dots, even diagonal ones. They can be far apart.',
   switch: 'Click two dots to place a switch. Then click the switch to open or close it.',
   ground: 'Click one dot on a wire, or where a part ends. Ground means 0 V.',
-  edit: 'Type the new value (V for a source, Ω for a resistor, mA for a current source), then click the middle of the part.',
+  edit: 'Type the new value (volts, ohms or amps; you can use k, M, m or u, like 4.7k or 2m), then click the middle of the part.',
+  rotate: 'Click a part or wire to turn it a quarter turn to the right (clockwise). Click again to keep turning.',
+  rotateleft: 'Click a part or wire to turn it a quarter turn to the left (anticlockwise). Click again to keep turning.',
   delete: 'Click a part (source, resistor, switch, wire or ground) to delete it.'
 };
 
@@ -33,11 +38,47 @@ function add(tag, attrs, text) {
   return el;
 }
 
+// Read what the user typed in the Value box. A letter after the number scales it:
+// k = kilo (x 1000), M or meg = mega (x 1,000,000), m = milli (/ 1000), u = micro (/ 1,000,000).
+// So 4.7k means 4700, and 500m means 0.5. A unit letter at the end (V, A, Ω) is allowed and ignored.
+function parseValue(text) {
+  // the number, then an optional prefix (a word or a letter), then an optional unit that is ignored
+  const number = '(\\d*\\.?\\d+(?:e[+-]?\\d+)?)\\s*';
+  const unit = '\\s*(?:volts?|amps?|amperes?|ohms?|[vaΩ])?\\s*$';
+  const words = { kilo: 1e3, mega: 1e6, milli: 1e-3, micro: 1e-6, meg: 1e6 };
+  const letters = { k: 1e3, K: 1e3, M: 1e6, m: 1e-3, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6 };   // both micro signs
+  const t = String(text).trim();
+  // a prefix written as a word (kilo, mega, milli, micro), in any capitals
+  let match = t.match(new RegExp('^' + number + '(kilo|mega|milli|micro|meg)' + unit, 'i'));
+  if (match) return Number((Number(match[1]) * words[match[2].toLowerCase()]).toPrecision(12));
+  // a prefix written as one letter: small m is milli and capital M is mega, so capitals matter here
+  match = t.match(new RegExp('^' + number + '([kKMmuµμ])?' + unit.replace('[vaΩ]', '[vVaAΩ]')));
+  if (!match) return NaN;
+  return Number((Number(match[1]) * (match[2] ? letters[match[2]] : 1)).toPrecision(12));   // no tiny rounding errors
+}
+const VALUE_HELP = 'Enter a value bigger than 0. You can use k, M, m or u, for example 4.7k, 2.2M or 500m.';
+
+// Write a number with a prefix, for example 4700 -> "4.7 kΩ" and 0.002 -> "2 mA"
+function withUnit(value, unit) {
+  const prefixes = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ']];
+  for (const [scale, prefix] of prefixes) {
+    if (Math.abs(value) >= scale * 0.9999999) return Number((value / scale).toPrecision(4)) + ' ' + prefix + unit;
+  }
+  return Number((value / 1e-6).toPrecision(4)) + ' µ' + unit;
+}
+
+// A live reading with a prefix: 0.0065 -> "6.5 mA", 0 -> "0 A"
+function reading(value, unit) {
+  if (Math.abs(value) < 1e-12) return '0 ' + unit;
+  return withUnit(value, unit);
+}
+
 function label(part) {
-  if (part.type === 'source') return part.name + ' = ' + part.value + ' V';
+  if (part.type === 'source') return part.name + ' = ' + withUnit(part.value, 'V');
+  if (part.type === 'ammeter' || part.type === 'voltmeter') return part.name;
   if (part.type === 'switch') return part.name + (part.closed ? ' (closed)' : ' (open)');
-  if (part.type === 'isource') return part.name + ' = ' + Number((part.value * 1000).toFixed(6)) + ' mA';
-  return part.name + ' = ' + part.value + ' Ω';
+  if (part.type === 'isource') return part.name + ' = ' + withUnit(part.value, 'A');
+  return part.name + ' = ' + withUnit(part.value, 'Ω');
 }
 
 // Where the parts of a switch are drawn, along the line from dot p to dot q
@@ -55,17 +96,17 @@ function switchGeometry(p, q) {
 
 // Make a shape clickable, so the Delete tool can remove its part
 function deleteOnClick(shape, part) {
-  shape.style.cursor = tool === 'delete' ? 'pointer' : 'default';
-  shape.addEventListener('click', () => deletePart(part));
+  shape.style.cursor = tool === 'delete' || isRotateTool() ? 'pointer' : 'default';
+  shape.addEventListener('click', () => { deletePart(part); rotatePart(part); });
 }
 
 function draw() {
   svg.innerHTML = '';
-  svg.setAttribute('viewBox', '0 0 640 400');
+  svg.setAttribute('viewBox', '0 0 ' + WIDTH + ' ' + HEIGHT);
   const switchesToDraw = [];    // drawn last, on top of the dots, so they can be clicked
 
   for (const part of parts) {
-    const p = position(part.a);
+    let p = position(part.a);
     if (part.type === 'ground') {
       add('path', { d: `M${p.x} ${p.y}v18 M${p.x - 14} ${p.y + 18}h28 M${p.x - 9} ${p.y + 24}h18 M${p.x - 4} ${p.y + 30}h8`,
                     stroke: 'currentColor', 'stroke-width': 2, fill: 'none' });
@@ -74,7 +115,17 @@ function draw() {
       deleteOnClick(groundHit, part);
       continue;
     }
-    const q = position(part.b);
+    let q = position(part.b);
+    if (part.type === 'voltmeter') {
+      // a voltmeter is drawn beside the two dots it touches, so it never covers the part it measures
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      const nx = (q.y - p.y) / len * 24, ny = -(q.x - p.x) / len * 24;
+      for (const e of [p, q]) {
+        add('line', { x1: e.x, y1: e.y, x2: e.x + nx, y2: e.y + ny, stroke: 'currentColor', 'stroke-width': 2 });
+      }
+      p = { x: p.x + nx, y: p.y + ny };
+      q = { x: q.x + nx, y: q.y + ny };
+    }
     if (part.type === 'switch') {
       // wires run from each end dot to a contact; the lever is drawn later
       const g = switchGeometry(p, q);
@@ -85,7 +136,8 @@ function draw() {
       switchesToDraw.push({ part, g });
       continue;
     }
-    add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
+    const mainLine = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
+    if (part.type === 'voltmeter') mainLine.setAttribute('stroke-dasharray', '7 5');   // dashed: it only measures
     // invisible thick line on top, so the part is easy to click
     const lineHit = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'transparent', 'stroke-width': 16 });
     deleteOnClick(lineHit, part);
@@ -104,18 +156,26 @@ function draw() {
       add('line', { x1: mx - 11 * ux, y1: my - 11 * uy, x2: tip.x, y2: tip.y, stroke: '#1c2430', 'stroke-width': 2 }).style.pointerEvents = 'none';
       add('polygon', { points: `${tip.x},${tip.y} ${tip.x - 7 * ux + 4 * uy},${tip.y - 7 * uy - 4 * ux} ${tip.x - 7 * ux - 4 * uy},${tip.y - 7 * uy + 4 * ux}`,
                        fill: '#1c2430' }).style.pointerEvents = 'none';
+    } else if (part.type === 'ammeter' || part.type === 'voltmeter') {
+      box = add('circle', { cx: mx, cy: my, r: 16, fill: part.type === 'ammeter' ? '#fecaca' : '#e9d5ff', stroke: '#1c2430' });
+      const letter = add('text', { x: mx, y: my + 6, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 'bold', fill: '#1c2430' }, part.type === 'ammeter' ? 'A' : 'V');
+      letter.style.pointerEvents = 'none';
+      add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
     } else {
       box = add('rect', { x: mx - 18, y: my - 11, width: 36, height: 22, fill: '#bfdbfe', stroke: '#1c2430' });
     }
     box.style.cursor = 'pointer';
-    box.addEventListener('click', () => { changeValue(part); deletePart(part); });
+    box.addEventListener('click', () => { changeValue(part); deletePart(part); rotatePart(part); });
     add('text', { x: mx, y: my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
     const live = liveResult && liveResult.info.get(part);
     if (live) {      // live numbers: current through the part and voltage across it
       const nearEdge = mx < 90;      // a part at the left edge: write the numbers to its right, not off the screen
+      let text;
+      if (part.type === 'ammeter') text = reading(live.current, 'A');
+      else if (part.type === 'voltmeter') text = reading(live.voltage, 'V');
+      else text = reading(Math.abs(live.current), 'A') + ', ' + reading(Math.abs(live.voltage), 'V');
       add('text', { x: nearEdge ? mx + 24 : mx, y: my + 36, 'text-anchor': nearEdge ? 'start' : 'middle',
-                    'font-size': 12, 'font-weight': 'bold' },
-          (Math.abs(live.current) * 1000).toFixed(2) + ' mA, ' + Math.abs(live.voltage).toFixed(2) + ' V');
+                    'font-size': 12, 'font-weight': 'bold' }, text);
     }
     if (part.type === 'source') {
       add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
@@ -133,7 +193,7 @@ function draw() {
       const hit = add('circle', { cx: p.x, cy: p.y, r: 14, fill: 'transparent' });
       hit.style.cursor = 'pointer';
       // when editing or deleting, let clicks pass through to the part underneath
-      if (tool === 'edit' || tool === 'delete') hit.style.pointerEvents = 'none';
+      if (tool === 'edit' || tool === 'delete' || isRotateTool()) hit.style.pointerEvents = 'none';
       hit.addEventListener('click', () => clickDot(key));
     }
   }
@@ -217,7 +277,7 @@ function undo() {
 }
 
 function clickDot(key) {
-  if (tool === 'edit' || tool === 'delete') return;
+  if (tool === 'edit' || tool === 'delete' || isRotateTool()) return;
   if (tool === 'ground') {
     remember();
     parts = parts.filter(p => p.type !== 'ground');   // only one ground
@@ -236,18 +296,22 @@ function clickDot(key) {
     return;
   }
   const a = firstPoint, b = key;
-  const value = Number(valueBox.value);
-  if (tool !== 'wire' && tool !== 'switch' && !(value > 0)) {
-    alert('Enter a value bigger than 0.');
+  const value = parseValue(valueBox.value);
+  if (['source', 'resistor', 'isource'].includes(tool) && !(value > 0)) {
+    alert(VALUE_HELP);
     return;
   }
   remember();
   // replace any part already between these two dots
-  parts = parts.filter(p => !((p.a === a && p.b === b) || (p.a === b && p.b === a)));
+  // (a voltmeter sits beside a part, so it neither replaces a part nor gets replaced by one)
+  parts = parts.filter(p => !(((p.a === a && p.b === b) || (p.a === b && p.b === a)) &&
+                              (p.type === 'voltmeter') === (tool === 'voltmeter')));
   const part = { type: tool, a: a, b: b };
   if (tool === 'source') { part.name = nextName('V'); part.value = value; }
   if (tool === 'resistor') { part.name = nextName('R'); part.value = value; }
-  if (tool === 'isource') { part.name = nextName('I'); part.value = value / 1000; }   // typed in mA, stored in A
+  if (tool === 'isource') { part.name = nextName('I'); part.value = value; }
+  if (tool === 'ammeter') part.name = nextName('A');
+  if (tool === 'voltmeter') part.name = nextName('VM');
   if (tool === 'switch') { part.name = nextName('S'); part.closed = true; }   // starts closed
   parts.push(part);
   firstPoint = null;
@@ -256,20 +320,62 @@ function clickDot(key) {
 
 function changeValue(part) {
   if (tool !== 'edit') return;
-  const value = Number(valueBox.value);
-  if (!(value > 0)) { alert('Enter a value bigger than 0.'); return; }
+  if (part.type === 'ammeter' || part.type === 'voltmeter') { alert('A meter has no value to change.'); return; }
+  const value = parseValue(valueBox.value);
+  if (!(value > 0)) { alert(VALUE_HELP); return; }
   remember();
-  part.value = part.type === 'isource' ? value / 1000 : value;   // a current source is typed in mA
+  part.value = value;
   changed();
 }
 
 // Clicking a switch opens or closes it (the Delete tool removes it instead)
 function clickSwitch(part) {
   if (tool === 'delete') { deletePart(part); return; }
+  if (isRotateTool()) { rotatePart(part); return; }
   if (tool === 'edit') return;
   remember();
   part.closed = !part.closed;
   changed();
+}
+
+// Rotate Right turns the part a quarter turn clockwise, Rotate Left a quarter turn the other way.
+// The part spins around its middle when it can. If there is no room, it turns around its first dot,
+// and if a quarter turn does not fit at all it takes the next turn that does.
+// Clicking again and again goes through all four directions.
+function isRotateTool() { return tool === 'rotate' || tool === 'rotateleft'; }
+
+function rotatePart(part) {
+  if (!isRotateTool() || part.type === 'ground') return;
+  const [c1, r1] = part.a.split(',').map(Number);
+  const [c2, r2] = part.b.split(',').map(Number);
+  const inside = (c, r) => Number.isInteger(c) && Number.isInteger(r) && c >= 0 && c < COLS && r >= 0 && r < ROWS;
+  const turn = (x, y, quarters) => {            // clockwise quarter turns on the screen
+    for (let i = 0; i < quarters; i++) [x, y] = [-y, x];
+    return [x, y];
+  };
+  // the quarter turns to try, in order: the one asked for, then the other way, then a half turn
+  const order = tool === 'rotate' ? [1, 3, 2] : [3, 1, 2];
+  const midC = (c1 + c2) / 2, midR = (r1 + r2) / 2;
+  const half = [(c2 - c1) / 2, (r2 - r1) / 2];
+  for (const quarters of order) {
+    const around = [];
+    // 1) around the middle of the part
+    const [ex, ey] = turn(half[0], half[1], quarters);
+    around.push([midC - ex, midR - ey, midC + ex, midR + ey]);
+    // 2) around the first dot
+    const [fx, fy] = turn(c2 - c1, r2 - r1, quarters);
+    around.push([c1, r1, c1 + fx, r1 + fy]);
+    for (const [na, nb, nc, nd] of around) {
+      if (inside(na, nb) && inside(nc, nd)) {
+        remember();
+        part.a = na + ',' + nb;
+        part.b = nc + ',' + nd;
+        changed();
+        return;
+      }
+    }
+  }
+  alert('There is no room to turn this part here.');
 }
 
 function deletePart(part) {
@@ -313,11 +419,11 @@ function chooseTool(name) {
   firstPoint = null;
   document.querySelectorAll('[data-tool]').forEach(b =>
     b.classList.toggle('active', b.dataset.tool === name));
-  if (name === 'source') valueBox.value = 12;
-  if (name === 'resistor') valueBox.value = 1000;
-  if (name === 'isource') valueBox.value = 2;
+  if (name === 'source') valueBox.value = '12';
+  if (name === 'resistor') valueBox.value = '1k';
+  if (name === 'isource') valueBox.value = '2m';
   document.getElementById('unit').textContent =
-    name === 'source' ? 'V' : name === 'resistor' ? 'Ω' : name === 'isource' ? 'mA' : '';
+    name === 'source' ? 'V' : name === 'resistor' ? 'Ω' : name === 'isource' ? 'A' : '';
   document.getElementById('help').textContent = help[name];
   draw();
 }
@@ -398,20 +504,22 @@ function solveCircuit(list) {
   const resistors = list.filter(p => p.type === 'resistor');
   const currentSources = list.filter(p => p.type === 'isource');
   const switches = list.filter(p => p.type === 'switch');
+  const ammeters = list.filter(p => p.type === 'ammeter');     // solved as a 0 V source
+  const voltmeters = list.filter(p => p.type === 'voltmeter');  // only reads, never part of the equations
   const openSwitches = switches.filter(s => !s.closed);
   if (!ground) throw new Error('Add a ground.');
   if (sources.length + currentSources.length === 0) throw new Error('Add a DC source or a current source.');
   if (resistors.length === 0) throw new Error('Add a resistor.');
 
   const groundNode = find(ground.a);
-  const groundTouchesPart = sources.concat(resistors, currentSources).some(p =>
+  const groundTouchesPart = sources.concat(resistors, currentSources, ammeters).some(p =>
     find(p.a) === groundNode || find(p.b) === groundNode);
   if (!groundTouchesPart) {
     throw new Error('The ground is not connected to the circuit. ' +
       'Put it on a wire, or on a dot where a part ends.');
   }
   // ----- Check the circuit and give a clear message for each mistake -----
-  const allParts = sources.concat(resistors, currentSources);   // parts that carry current
+  const allParts = sources.concat(resistors, currentSources, ammeters);   // parts that carry current
   const everyPart = allParts.concat(openSwitches);  // an open switch still has two ends
 
   // 1. A source with both ends joined by wires is a short circuit
@@ -419,6 +527,13 @@ function solveCircuit(list) {
     if (find(s.a) === find(s.b)) {
       throw new Error(s.name + ' is shorted: its two ends are joined by a wire or a closed switch. ' +
         'Put a resistor between them.');
+    }
+  }
+
+  for (const m of ammeters) {
+    if (find(m.a) === find(m.b)) {
+      throw new Error(m.name + ' has both ends on the same wire, so no current goes through it. ' +
+        'Put it in the path of the current.');
     }
   }
 
@@ -459,14 +574,24 @@ function solveCircuit(list) {
   }
 
   const index = new Map();        // node -> row number (ground is left out)
-  for (const p of sources.concat(resistors, currentSources)) {
+  for (const p of sources.concat(resistors, currentSources, ammeters)) {
     for (const end of [p.a, p.b]) {
       const node = find(end);
       if (node !== groundNode && !index.has(node)) index.set(node, index.size);
     }
   }
 
-  const n = index.size, size = n + sources.length;
+  for (const m of voltmeters) {
+    for (const end of [m.a, m.b]) {
+      if (find(end) !== groundNode && !index.has(find(end))) {
+        throw new Error(m.name + ' has an end that is not on the circuit. ' +
+          'Put both ends of the voltmeter on dots that are joined to the circuit.');
+      }
+    }
+  }
+
+  const sourcesAndMeters = sources.concat(ammeters);    // an ammeter is a source of 0 V
+  const n = index.size, size = n + sourcesAndMeters.length;
   const A = Array.from({ length: size }, () => new Array(size).fill(0));
   const z = new Array(size).fill(0);
   const row = key => find(key) === groundNode ? -1 : index.get(find(key));
@@ -480,11 +605,11 @@ function solveCircuit(list) {
   }
 
   // each source adds one extra equation: V(+) - V(-) = its voltage
-  sources.forEach((s, k) => {
+  sourcesAndMeters.forEach((s, k) => {
     const m = n + k, i = row(s.a), j = row(s.b);
     if (i >= 0) { A[i][m] += 1; A[m][i] += 1; }
     if (j >= 0) { A[j][m] -= 1; A[m][j] -= 1; }
-    z[m] = s.value;
+    z[m] = s.type === 'ammeter' ? 0 : s.value;
   });
 
   // a current source pushes its current out of the arrow end (second dot) into the circuit
@@ -532,6 +657,17 @@ function solveCircuit(list) {
     info.set(c, { current: c.value, voltage: voltage(c.a) - voltage(c.b) });
     branches.push({ name: c.name, current: c.value, direction: 'out of the arrow end' });
   }
+  const meters = [];
+  ammeters.forEach((m, k) => {
+    const current = x[n + sources.length + k];     // positive = from its first dot to its second
+    info.set(m, { current, voltage: 0 });
+    meters.push({ name: m.name, kind: 'current', value: current });
+  });
+  for (const m of voltmeters) {
+    const volts = voltage(m.a) - voltage(m.b);
+    info.set(m, { current: 0, voltage: volts });
+    meters.push({ name: m.name, kind: 'voltage', value: volts });
+  }
   const paths = flowPaths(list, info);
 
   // power: what each part uses (resistors) or supplies (sources), in watts
@@ -551,7 +687,7 @@ function solveCircuit(list) {
     power.supplied.push({ name: c.name, watts });
     power.totalSupplied += watts;
   }
-  return { nodes, branches, switches: switches.map(s => ({ name: s.name, closed: s.closed })), info, paths, power };
+  return { meters, nodes, branches, switches: switches.map(s => ({ name: s.name, closed: s.closed })), info, paths, power };
 }
 
 // Works out the current in every wire piece, so dots can move along the wires too.
@@ -619,12 +755,24 @@ function flowPaths(list, info) {
   return paths;
 }
 
+// Results box numbers: always 3 decimals. The unit stays mA, V or mW for normal sizes,
+// and changes prefix only for very small or very big values (0.00000427 A -> 4.270 µA).
+function fmt3(value, unit, base) {
+  const scales = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+  let i = scales.findIndex(item => item[0] === base);
+  if (Math.abs(value) < 1e-12) return (0).toFixed(3) + ' ' + scales[i][1] + unit;   // tiny rounding noise counts as zero
+  while (i > 0 && Math.abs(value / scales[i][0]) >= 1000) i--;
+  while (i < scales.length - 1 && Math.abs(value / scales[i][0]) < 0.1) i++;
+  return (value / scales[i][0]).toFixed(3) + ' ' + scales[i][1] + unit;
+}
+
 function resultText(result) {
+  const V = v => fmt3(v, 'V', 1), mA = i => fmt3(i, 'A', 1e-3), mW = w => fmt3(w, 'W', 1e-3);
   let text = 'NODE VOLTAGES\n';
-  for (const node of result.nodes) text += `${node.name}: ${node.voltage.toFixed(3)} V\n`;
+  for (const node of result.nodes) text += `${node.name}: ${V(node.voltage)}\n`;
   text += '\nBRANCH CURRENTS\n';
   for (const b of result.branches) {
-    text += `${b.name}: ${(b.current * 1000).toFixed(3)} mA (${b.direction})\n`;
+    text += `${b.name}: ${mA(b.current)} (${b.direction})\n`;
   }
   if (result.switches.length > 0) {
     text += '\nSWITCHES\n';
@@ -632,7 +780,12 @@ function resultText(result) {
       text += `${s.name}: ${s.closed ? 'closed (current can flow)' : 'open (no current can flow)'}\n`;
     }
   }
-  const mW = w => (w * 1000).toFixed(3) + ' mW';
+  if (result.meters.length > 0) {
+    text += '\nMETERS\n';
+    for (const m of result.meters) {
+      text += m.kind === 'current' ? `${m.name} reads ${mA(m.value)}\n` : `${m.name} reads ${V(m.value)}\n`;
+    }
+  }
   text += '\nPOWER (P = V x I)\n';
   for (const item of result.power.used) text += `${item.name} uses ${mW(item.watts)}\n`;
   for (const item of result.power.supplied) {
@@ -686,7 +839,7 @@ function checkLoadedParts(list) {
   };
   const clean = [];
   for (const p of list) {
-    if (!p || !['source', 'resistor', 'isource', 'wire', 'switch', 'ground'].includes(p.type) || !dotOk(p.a)) {
+    if (!p || !['source', 'resistor', 'isource', 'wire', 'switch', 'ground', 'ammeter', 'voltmeter'].includes(p.type) || !dotOk(p.a)) {
       throw new Error('The file contains a part that this simulator does not know.');
     }
     if (p.type === 'ground') { clean.push({ type: 'ground', a: p.a }); continue; }
@@ -694,6 +847,7 @@ function checkLoadedParts(list) {
     if (p.type === 'wire') { clean.push({ type: 'wire', a: p.a, b: p.b }); continue; }
     if (typeof p.name !== 'string' || p.name.length > 12) throw new Error('The file contains a part with a wrong name.');
     if (p.type === 'switch') { clean.push({ type: 'switch', name: p.name, a: p.a, b: p.b, closed: p.closed !== false }); continue; }
+    if (p.type === 'ammeter' || p.type === 'voltmeter') { clean.push({ type: p.type, name: p.name, a: p.a, b: p.b }); continue; }
     if (!(Number(p.value) > 0) || !isFinite(Number(p.value))) throw new Error('The file contains a part with a wrong value.');
     clean.push({ type: p.type, name: p.name, a: p.a, b: p.b, value: Number(p.value) });
   }
