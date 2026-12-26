@@ -164,3 +164,28 @@ Issue: The simulator only allowed parts and wires to be placed along rows or col
 Prompt: "We can't place and attach resistors or anything diagonally along the dots."
 
 Result: A part can now join any two different dots, including diagonal connections. The solver finds every dot that lies exactly on a wire's line, so a ground or part can connect at those dots. The animation, Undo, Delete, Save and Load, the switch and the current source all work with diagonal parts. The new behaviour was checked with diagonal resistors, a diagonal switch, a diagonal current source and a ground placed on a diagonal wire.
+
+## 21 December 2026
+22. README, GitHub Pages and v1.0 Release (21 December 2026)
+
+Issue: The project brief requires a README, a hosted link using GitHub Pages and a repository tagged v1.0. The README only had a title, there was no hosted link, and the repository was private, so GitHub Pages could not be enabled.
+
+Prompt: I asked whether the simulator project was complete. Claude listed the items still missing: the README, the hosted link, the v1.0 tag, the report, the recording and the viva preparation. I then asked to begin with these items.
+
+Result: A full README was written, with the features, how to use the simulator, how the solver works, the limits and the file list. The repository was made public and GitHub Pages was enabled from the main branch, giving the hosted link https://aleemazahid-26.github.io/dc-circuit-simulator/. The hosted simulator was tested with a 12 V source and a 1000 Ω resistor, and it gave the hand-calculated 12 mA. The repository was tagged v1.0 with a release, and a comment was posted on my teacher's feedback issue with the link.
+## 26 December 2026
+23. Values with Kilo, Mega, Milli and Micro Units
+
+Issue: The Value box only accepted plain numbers, so a value such as 4.7 kΩ had to be typed as 4700, and small values such as 500 mV or 10 µA could not be typed easily.
+
+Prompt: I pointed out that the simulator did not let me enter values in kilo or milli units and asked for this to be supported.
+
+Result: The Value box now accepts a unit letter after the number: k for kilo, M for mega, m for milli and u for micro (for example 4.7k, 2.2M, 500m and 10u). A unit letter such as V, A or Ω after the number is allowed. Labels on the grid now show neat units, such as R1 = 4.7 kΩ and I1 = 2 mA. A wrong entry shows a clear message. The current source value is now entered in amps (2m means 2 mA). The feature was checked with a 12 V source and resistors of 4.7 kΩ and 2.2 kΩ, which gave the hand-calculated 1.739 mA.
+
+24. Rotate Tool 
+
+Issue: My teacher's Part 2 checklist asks for rotate, delete, undo, save and load. The simulator had delete, undo, save and load, but no way to rotate a part. The first version only turned a part a quarter turn clockwise, which was not enough, because I wanted a part to be able to face all four directions.
+
+Prompt: After checking my teacher's Part 2 checklist, I asked for the remaining item to be completed. After testing the first version, I explained that the rotation only turned a quarter turn to the right and asked for a simulator that can rotate a part in all four directions.
+
+Result: Rotate Right and Rotate Left tools were added. Clicking a part turns it a quarter turn clockwise or anticlockwise, and clicking again keeps turning it through all four directions. A part spins around its middle where possible. Otherwise it turns around its first dot, or takes the next turn that fits inside the grid. A clear message shows if there is no room at all. Rotating works with Undo, Save and Load, and the live results. A part was tested going through all four directions with four clicks, and Undo restored each turn.
