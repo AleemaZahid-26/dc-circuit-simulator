@@ -189,3 +189,21 @@ Issue: My teacher's Part 2 checklist asks for rotate, delete, undo, save and loa
 Prompt: After checking my teacher's Part 2 checklist, I asked for the remaining item to be completed. After testing the first version, I explained that the rotation only turned a quarter turn to the right and asked for a simulator that can rotate a part in all four directions.
 
 Result: Rotate Right and Rotate Left tools were added. Clicking a part turns it a quarter turn clockwise or anticlockwise, and clicking again keeps turning it through all four directions. A part spins around its middle where possible. Otherwise it turns around its first dot, or takes the next turn that fits inside the grid. A clear message shows if there is no room at all. Rotating works with Undo, Save and Load, and the live results. A part was tested going through all four directions with four clicks, and Undo restored each turn.
+
+## 27 December 2026
+
+25. Bigger Grid, Ammeter, Voltmeter and Readouts
+
+Issue: My teacher's Part 2 checklist asks for one extra feature, and my own list of additions included live readouts, unit prefixes, more dots on the grid, and an ammeter and a voltmeter. The grid only had 8 by 5 dots, which limited the size of circuits, and the simulator could not measure current or voltage at a chosen point.
+
+Prompt: I asked for the items on my own list of additions to be built: live readouts, unit prefixes, more dots for the grid, and an ammeter and a voltmeter.
+
+Result: The grid was enlarged to 12 by 8 dots, and circuits saved earlier still load. An Ammeter was added: it is placed in the path of the current, is solved as a source of 0 V, and reads the current from its first dot to its second. A Voltmeter was added: it is placed across a part, is drawn beside the part it measures, does not change the circuit, and reads the voltage of its first dot minus its second. Both meters work with Undo, Delete, Rotate, Save and Load, and a voltmeter with an end that is not on the circuit shows a clear message. The live labels now use unit prefixes, such as 6 mA or 500 µA. The meters were checked on a 12 V source with two 1 kΩ resistors in series: the ammeter read 6 mA, a voltmeter across one resistor read 6 V, and a voltmeter across both read 12 V, which match the hand calculations.
+
+26. Prefixes in the Results Box
+
+Issue: The Results box always showed currents in mA with three decimals. A small current from an earlier hand calculation, 0.00000427 A, appeared as 0.004 mA, so most of the value was lost.
+
+Prompt: I explained that a small value I had calculated by hand was shown as almost zero, and asked whether the display should be changed. Claude suggested using a suitable prefix for each value, and I asked for this to be done.
+
+Result: The Results box still shows three decimals, but now chooses the prefix by size: normal values stay as mA, V and mW, while very small or very large values change to µA, nA, A, mV, µW and so on. A test with a 12 V source, 1 kΩ and 2.8 MΩ in series gave 4.284 µA, which matches the hand calculation of 12 / 2 801 000 A. Normal circuits show the same numbers as before, such as 6.000 mA and 12.000 V.
