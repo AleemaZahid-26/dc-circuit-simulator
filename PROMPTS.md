@@ -207,3 +207,36 @@ Issue: The Results box always showed currents in mA with three decimals. A small
 Prompt: I explained that a small value I had calculated by hand was shown as almost zero, and asked whether the display should be changed. Claude suggested using a suitable prefix for each value, and I asked for this to be done.
 
 Result: The Results box still shows three decimals, but now chooses the prefix by size: normal values stay as mA, V and mW, while very small or very large values change to µA, nA, A, mV, µW and so on. A test with a 12 V source, 1 kΩ and 2.8 MΩ in series gave 4.284 µA, which matches the hand calculation of 12 / 2 801 000 A. Normal circuits show the same numbers as before, such as 6.000 mA and 12.000 V.
+
+
+27. Rotate 180 Degrees Tool
+
+Issue: After a voltage source was rotated onto the same line as a resistor, the parts overlapped. Clicking the source again to rotate it back turned the resistor instead, because the resistor was on top.
+
+Prompt: I described this behaviour and asked whether it was normal. I then requested one more rotate button that turns a part by 180 degrees while its two ends stay on the same dots.
+
+Result: The behaviour was explained as an overlap of two parts. A Rotate 180° tool was added. It swaps the two ends of a part, so the part stays on the same two dots and never lands on another part. For a source the + moves to the other end, and the current in the circuit reverses. It was tested with a source and a resistor, and Undo restored each turn.
+
+28. Switch Click While Another Tool Is Selected
+
+Issue: With the Ground tool selected and the circuit running, clicking the switch placed a ground at that spot instead of flipping the switch. On the larger grid the switch is long, and only a small area in its middle responded to clicks.
+
+Prompt: I reported that the switch could not be pressed while the circuit was running, and that a ground appeared when I pressed it with the Ground tool selected.
+
+Result: The whole length of the switch can now be clicked, whichever tool is selected. The two end dots still work normally, so wires can be attached. It was tested with clicks at the middle, near the dots, between the dots and near both ends, and the switch flipped every time with no extra ground.
+
+29. Values Hidden Behind Parts
+
+Issue: Labels and live readouts were drawn together with their own part, so parts, wires and dots drawn later covered them.
+
+Prompt: I reported that I sometimes could not see the values because they were behind the elements.
+
+Result: All labels and readouts are now drawn last, on top of the circuit, with a thin outline in the page colour. A voltmeter is drawn farther from the part it measures, with its reading beside it, and it moves to the other side if there is no room. A screenshot with an ammeter, a voltmeter, a switch and two resistors showed every value readable.
+
+30. Report, Testing Notes and README
+
+Issue: The project needed a report of up to eight pages, extra circuits in TESTING.md for the new features, and an updated README.
+
+Prompt: I asked for a report written from my real tests, then asked for it to be laid out like a report I showed as an example, with a cover page, a border, and blue headings and tables. I also asked for the README and TESTING.md to be completed and for the prompts to be added.
+
+Result: A four-page report was written with an introduction, features, the solver steps, a table comparing hand calculations with simulator results, the editor and animation, limitations and the use of AI. Circuits 23 to 26 (kilo units, microamps, ammeter and voltmeter) were added to TESTING.md, and the README was rewritten with a tool table, the solver steps and the limits. I checked the report and added my own details.
