@@ -20,6 +20,7 @@ const help = {
   ground: 'Click one dot on a wire, or where a part ends. Ground means 0 V.',
   edit: 'Type the new value (volts, ohms or amps; you can use k, M, m or u, like 4.7k or 2m), then click the middle of the part.',
   rotate: 'Click a part or wire to turn it a quarter turn to the right (clockwise). Click again to keep turning.',
+  rotate180: 'Click a part to turn it half a turn (180 degrees). It stays on the same two dots, but its two ends swap places: the + of a source, the arrow of a current source and the first dot of a meter point the other way.',
   rotateleft: 'Click a part or wire to turn it a quarter turn to the left (anticlockwise). Click again to keep turning.',
   delete: 'Click a part (source, resistor, switch, wire or ground) to delete it.'
 };
@@ -103,6 +104,7 @@ function deleteOnClick(shape, part) {
 function draw() {
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 ' + WIDTH + ' ' + HEIGHT);
+  const labelsToDraw = [];      // all texts are drawn last, so no part or dot can hide them
   const switchesToDraw = [];    // drawn last, on top of the dots, so they can be clicked
 
   for (const part of parts) {
@@ -119,7 +121,13 @@ function draw() {
     if (part.type === 'voltmeter') {
       // a voltmeter is drawn beside the two dots it touches, so it never covers the part it measures
       const len = Math.hypot(q.x - p.x, q.y - p.y);
-      const nx = (q.y - p.y) / len * 24, ny = -(q.x - p.x) / len * 24;
+      let nx = 0, ny = 0;
+      // 52 pixels to one side, so it clears the name of the part; to the other side if that falls off the grid
+      for (const side of [1, -1]) {
+        nx = side * (q.y - p.y) / len * 52; ny = -side * (q.x - p.x) / len * 52;
+        const inside = e => e.x + nx > 20 && e.x + nx < WIDTH - 20 && e.y + ny > 40 && e.y + ny < HEIGHT - 20;
+        if (inside(p) && inside(q)) break;
+      }
       for (const e of [p, q]) {
         add('line', { x1: e.x, y1: e.y, x2: e.x + nx, y2: e.y + ny, stroke: 'currentColor', 'stroke-width': 2 });
       }
@@ -132,8 +140,7 @@ function draw() {
       add('line', { x1: p.x, y1: p.y, x2: g.c1.x, y2: g.c1.y, stroke: 'currentColor', 'stroke-width': 3 });
       add('line', { x1: g.c2.x, y1: g.c2.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
       const switchHit = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'transparent', 'stroke-width': 16 });
-      deleteOnClick(switchHit, part);
-      switchesToDraw.push({ part, g });
+      switchesToDraw.push({ part, g, p, q });
       continue;
     }
     const mainLine = add('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: 'currentColor', 'stroke-width': 3 });
@@ -160,13 +167,13 @@ function draw() {
       box = add('circle', { cx: mx, cy: my, r: 16, fill: part.type === 'ammeter' ? '#fecaca' : '#e9d5ff', stroke: '#1c2430' });
       const letter = add('text', { x: mx, y: my + 6, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 'bold', fill: '#1c2430' }, part.type === 'ammeter' ? 'A' : 'V');
       letter.style.pointerEvents = 'none';
-      add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
+      labelsToDraw.push([{ x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+']);
     } else {
       box = add('rect', { x: mx - 18, y: my - 11, width: 36, height: 22, fill: '#bfdbfe', stroke: '#1c2430' });
     }
     box.style.cursor = 'pointer';
     box.addEventListener('click', () => { changeValue(part); deletePart(part); rotatePart(part); });
-    add('text', { x: mx, y: my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
+    labelsToDraw.push([{ x: mx, y: my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part)]);
     const live = liveResult && liveResult.info.get(part);
     if (live) {      // live numbers: current through the part and voltage across it
       const nearEdge = mx < 90;      // a part at the left edge: write the numbers to its right, not off the screen
@@ -174,11 +181,15 @@ function draw() {
       if (part.type === 'ammeter') text = reading(live.current, 'A');
       else if (part.type === 'voltmeter') text = reading(live.voltage, 'V');
       else text = reading(Math.abs(live.current), 'A') + ', ' + reading(Math.abs(live.voltage), 'V');
-      add('text', { x: nearEdge ? mx + 24 : mx, y: my + 36, 'text-anchor': nearEdge ? 'start' : 'middle',
-                    'font-size': 12, 'font-weight': 'bold' }, text);
+      if (part.type === 'voltmeter') {      // the reading goes beside the voltmeter circle
+        labelsToDraw.push([{ x: mx + 22, y: my + 5, 'text-anchor': 'start', 'font-size': 12, 'font-weight': 'bold' }, text]);
+      } else {
+        labelsToDraw.push([{ x: nearEdge ? mx + 24 : mx, y: my + 36, 'text-anchor': nearEdge ? 'start' : 'middle',
+                            'font-size': 12, 'font-weight': 'bold' }, text]);
+      }
     }
     if (part.type === 'source') {
-      add('text', { x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+');
+      labelsToDraw.push([{ x: p.x + 8, y: p.y - 6, 'font-size': 18, fill: 'red' }, '+']);
     }
   }
 
@@ -199,18 +210,34 @@ function draw() {
   }
 
   // the switches: two contacts and a lever (flat when closed, raised when open)
-  for (const { part, g } of switchesToDraw) {
+  for (const { part, g, p, q } of switchesToDraw) {
+    // a click anywhere along the switch flips it, even when another tool (such as Ground) is chosen.
+    // The line stops short of the two end dots, so those dots can still be used.
+    const len = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+    const along = add('line', { x1: p.x + 18 * ux, y1: p.y + 18 * uy, x2: q.x - 18 * ux, y2: q.y - 18 * uy,
+                                stroke: 'transparent', 'stroke-width': 20 });
+    along.style.cursor = 'pointer';
+    along.addEventListener('click', () => clickSwitch(part));
     add('circle', { cx: g.c1.x, cy: g.c1.y, r: 4, fill: 'currentColor' });
     add('circle', { cx: g.c2.x, cy: g.c2.y, r: 4, fill: 'currentColor' });
     const end = part.closed ? g.c2 : g.tip;
     add('line', { x1: g.c1.x, y1: g.c1.y, x2: end.x, y2: end.y,
                   stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round' });
-    add('text', { x: g.mx, y: g.my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part));
-    const flip = add('circle', { cx: g.mx, cy: g.my, r: 20, fill: 'transparent' });
+    labelsToDraw.push([{ x: g.mx, y: g.my - 24, 'text-anchor': 'middle', 'font-size': 13 }, label(part)]);
+    const flip = add('circle', { cx: g.mx, cy: g.my, r: 24, fill: 'transparent' });
     flip.style.cursor = 'pointer';
     flip.addEventListener('click', () => clickSwitch(part));
   }
   buildFlow();
+  // the texts go on top of everything, each with a thin outline in the page colour so it stays readable over lines
+  for (const [attrs, text] of labelsToDraw) {
+    const t = add('text', attrs, text);
+    t.style.pointerEvents = 'none';
+    t.style.stroke = 'var(--panel)';
+    t.style.strokeWidth = '4px';
+    t.style.paintOrder = 'stroke';
+    t.style.strokeLinejoin = 'round';
+  }
 }
 
 // ----- Animation: moving dots show which way the current flows, and how big it is -----
@@ -342,10 +369,16 @@ function clickSwitch(part) {
 // The part spins around its middle when it can. If there is no room, it turns around its first dot,
 // and if a quarter turn does not fit at all it takes the next turn that does.
 // Clicking again and again goes through all four directions.
-function isRotateTool() { return tool === 'rotate' || tool === 'rotateleft'; }
+function isRotateTool() { return tool === 'rotate' || tool === 'rotateleft' || tool === 'rotate180'; }
 
 function rotatePart(part) {
   if (!isRotateTool() || part.type === 'ground') return;
+  if (tool === 'rotate180') {              // half a turn: the part stays on the same two dots, its ends swap
+    remember();
+    [part.a, part.b] = [part.b, part.a];
+    changed();
+    return;
+  }
   const [c1, r1] = part.a.split(',').map(Number);
   const [c2, r2] = part.b.split(',').map(Number);
   const inside = (c, r) => Number.isInteger(c) && Number.isInteger(r) && c >= 0 && c < COLS && r >= 0 && r < ROWS;
