@@ -255,3 +255,52 @@ R1 = 6.000 mA, R2 = 6.000 mA, source = 6.000 mA, middle node = 6.000 V
 Power used 36 mW + 36 mW = 72 mW, power supplied = 72 mW
 
 Match: Yes
+
+
+## Circuit 23: Resistor values with kilo units
+
+Date tested: 27 December 2026
+
+Circuit: a 12 V source with R1 = 4.7k and R2 = 2.2k in series, typed in the Value box as 4.7k and 2.2k, with the ground at the bottom-left.
+
+Hand calculation: R total = 4700 + 2200 = 6900 ohm. I = 12 / 6900 = 1.739 mA. Voltage across R1 = 1.739 mA x 4700 = 8.174 V. Voltage across R2 = 1.739 mA x 2200 = 3.826 V.
+
+Simulator result: R1 = 1.739 mA, R2 = 1.739 mA, source = 1.739 mA. The labels show R1 = 4.7 kΩ and R2 = 2.2 kΩ. Power used 14.216 mW + 6.654 mW = 20.870 mW, power supplied = 20.870 mW.
+
+Match: Yes
+
+## Circuit 24: Very small current (microamps)
+
+Date tested: 27 December 2026
+
+Circuit: a 12 V source with R1 = 1k and R2 = 2.8M in series, with the ground at the bottom-left.
+
+Hand calculation: R total = 1000 + 2800000 = 2801000 ohm. I = 12 / 2801000 = 4.284 microamps. The voltage across R1 is 4.284 mV, so the node after it is 12 - 0.004284 = 11.996 V.
+
+Simulator result: R1 = 4.284 µA, R2 = 4.284 µA, source = 4.284 µA, node 2 = 11.996 V. The Results box now changes the prefix for small values, so the current is not shown as almost zero.
+
+Match: Yes
+
+## Circuit 25: Ammeter
+
+Date tested: 27 December 2026
+
+Circuit: a 12 V source, R1 = 1 kΩ and R2 = 1 kΩ in series, with an ammeter placed in the same loop and the ground at the bottom-left.
+
+Hand calculation: I = 12 / (1000 + 1000) = 6 mA. An ideal ammeter has no resistance, so it reads 6 mA and does not change the circuit.
+
+Simulator result: A1 reads 6.000 mA. R1 and R2 still carry 6.000 mA each. Placed the other way round, the ammeter reads -6.000 mA.
+
+Match: Yes
+
+## Circuit 26: Voltmeter
+
+Date tested: 27 December 2026
+
+Circuit: the same 12 V circuit with R1 = 1 kΩ and R2 = 1 kΩ in series, with a voltmeter placed across R1, then across R2, then across both resistors.
+
+Hand calculation: the voltage across R1 = 6 mA x 1000 = 6 V. The voltage across R2 = 6 V. The voltage across both = 12 V. An ideal voltmeter takes no current, so the circuit does not change.
+
+Simulator result: VM1 across R1 = 6.000 V, VM2 across R2 = 6.000 V, VM3 across both = 12.000 V. The current stays at 6.000 mA.
+
+Match: Yes
